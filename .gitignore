@@ -39,10 +39,19 @@ app.*.symbols
 # Obfuscation related
 app.*.map.json
 
-# Android Studio will place build artifacts here
+# Android / Gradle / signing keys (nunca versionar)
+.gradle/
+/android/.gradle/
+/android/local.properties
+/android/key.properties
+**/*.jks
+**/*.keystore
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Archivos generados por evidencias locales zip
+*.zip
 
 # Widget Preview related
 .widget_preview/

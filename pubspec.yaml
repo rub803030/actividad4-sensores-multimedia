@@ -1,5 +1,5 @@
 name: actividad_sensores_multimedia
-description: "A new Flutter project."
+description: "EcoTrack & RutaSegura Mobile - gestion y monitoreo de campo con Clean Architecture y Offline-First."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -34,6 +34,11 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+  sqflite: ^2.4.2
+  path: ^1.9.1
+  http: ^1.5.0
+  sensors_plus: ^7.1.1
+  audioplayers: ^6.8.1
   flutter_local_notifications: ^23.0.3
   workmanager: ^0.10.10
 
@@ -61,6 +66,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/audio/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

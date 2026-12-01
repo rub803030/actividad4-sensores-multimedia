@@ -1,67 +1,82 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-/// Servicio encargado de configurar el canal de alta prioridad y de emitir
-/// las notificaciones locales de confirmación de pedidos.
+/// Servicio de notificaciones locales de alta prioridad para EcoTrack.
 class NotificacionesService {
+  NotificacionesService._();
+
   static final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
-  static const String canalId = 'canal_ecomarket_pedidos';
-  static const String canalNombre = 'Confirmación de Pedidos';
+  static const String canalId = 'ecotrack_eventos';
+  static const String canalNombre = 'Eventos de campo';
+  static const String canalDescripcion =
+      'Confirmaciones de envío y alertas de emergencia en ruta';
 
   static bool _inicializado = false;
 
-  /// Inicializa el plugin, crea el canal Android y solicita el permiso
-  /// POST_NOTIFICATIONS en tiempo de ejecución (API 33+).
+  /// Crea el canal Android, configura el icono y pide POST_NOTIFICATIONS.
   static Future<void> inicializar() async {
     if (_inicializado) return;
 
-    const ajustesAndroid = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const ajustesIniciales = InitializationSettings(android: ajustesAndroid);
+    const AndroidInitializationSettings ajustesAndroid =
+        AndroidInitializationSettings('@mipmap/ic_launcher');
+    const InitializationSettings ajustesIniciales =
+        InitializationSettings(android: ajustesAndroid);
 
     await _plugin.initialize(settings: ajustesIniciales);
 
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final AndroidFlutterLocalNotificationsPlugin? android = _plugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
 
     await android?.createNotificationChannel(
       const AndroidNotificationChannel(
         canalId,
         canalNombre,
-        description: 'Confirmación de pedidos y compras realizadas en la tienda',
+        description: canalDescripcion,
         importance: Importance.max,
       ),
     );
 
-    // En Android 13+ la notificación se bloquea silenciosamente si el usuario
-    // no concede este permiso, por eso se pide al arrancar la aplicación.
+    // Android 13+ exige este permiso en tiempo de ejecución.
     await android?.requestNotificationsPermission();
-
     _inicializado = true;
   }
 
-  /// Muestra un banner Heads-up con el total pagado por la compra.
-  static Future<void> mostrarNotificacionCompra(double totalPagado) async {
-    final detallesAndroid = AndroidNotificationDetails(
+  /// Muestra un banner heads-up de alta prioridad.
+  static Future<void> mostrar({
+    required String titulo,
+    required String cuerpo,
+  }) async {
+    final AndroidNotificationDetails detallesAndroid =
+        AndroidNotificationDetails(
       canalId,
       canalNombre,
-      channelDescription:
-          'Confirmación de pedidos y compras realizadas en la tienda',
+      channelDescription: canalDescripcion,
       importance: Importance.max,
       priority: Priority.high,
       playSound: true,
       enableVibration: true,
-      ticker: 'Pedido confirmado',
+      ticker: titulo,
     );
 
-    final detalles = NotificationDetails(android: detallesAndroid);
-    final id = DateTime.now().millisecondsSinceEpoch ~/ 1000 % 2147483647;
-
+    final int id = DateTime.now().millisecondsSinceEpoch ~/ 1000 % 2147483647;
     await _plugin.show(
       id: id,
-      title: 'Pedido confirmado',
-      body: 'Tu compra por \$${totalPagado.toStringAsFixed(2)} fue confirmada.',
-      notificationDetails: detalles,
+      title: titulo,
+      body: cuerpo,
+      notificationDetails: NotificationDetails(android: detallesAndroid),
     );
   }
+
+  static Future<void> mostrarNotificacionEnvio(String codigo) =>
+      mostrar(
+        titulo: 'Reporte sincronizado',
+        cuerpo: 'El reporte $codigo fue enviado a la nube correctamente.',
+      );
+
+  static Future<void> mostrarNotificacionEmergencia() => mostrar(
+        titulo: 'ALERTA: impacto detectado',
+        cuerpo: 'Se superó el umbral de 15.0 m/s². Revisa la ruta.',
+      );
 }
