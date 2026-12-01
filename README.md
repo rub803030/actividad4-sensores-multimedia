@@ -152,10 +152,14 @@ El binario queda en:
 - `evidencia/flutter_test_vscode.png`, `flutter_test_resultado.png` — capturas previas.
 - `build/app/outputs/flutter-apk/app-release.apk` — binario firmado en modo Release.
 
-## 8. GitFlow local
+## 8. GitFlow y enlaces
+
+- Repositorio: <https://github.com/rub803030/actividad4-sensores-multimedia>
+- PR #1 (`feature/ecotrack-integracion` → `develop`): <https://github.com/rub803030/actividad4-sensores-multimedia/pull/1>
+- PR #2 (`develop` → `main`, Release 1.0): <https://github.com/rub803030/actividad4-sensores-multimedia/pull/2>
+
 Ramas: `main`, `develop` y `feature/*`. El trabajo se integra en `develop` mediante
-merge commits (`--no-ff`, equivalentes a Pull Requests aprobados) y posteriormente se
-promociona a `main`.
+Pull Requests y posteriormente se promociona a `main`.
 
 ```powershell
 git log --oneline --graph --all
