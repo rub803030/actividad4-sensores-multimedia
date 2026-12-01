@@ -149,6 +149,7 @@ El binario queda en:
 
 ## 7. Evidencias
 - `evidencia/flutter_test_resultado.txt` — salida de `flutter test` (19/19 en verde).
+- `evidencia/flutter_test_resultado_final.png` — captura del resultado final en verde.
 - `evidencia/flutter_test_vscode.png`, `flutter_test_resultado.png` — capturas previas.
 - `build/app/outputs/flutter-apk/app-release.apk` — binario firmado en modo Release.
 
