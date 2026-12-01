@@ -1,0 +1,21 @@
+﻿00:00 +0: loading C:/Users/rubnl/Downloads/mobiles/test/unit/alerta_ruta_controller_test.dart
+00:00 +0: C:/Users/rubnl/Downloads/mobiles/test/unit/alerta_ruta_controller_test.dart: superaUmbral() detecta cualquiera de los tres ejes
+00:00 +1: C:/Users/rubnl/Downloads/mobiles/test/unit/alerta_ruta_controller_test.dart: el stream dispara audio y notificaci├│n al superar 15 m/s┬▓
+00:00 +2: C:/Users/rubnl/Downloads/mobiles/test/unit/alerta_ruta_controller_test.dart: el cooldown evita repetir alertas en menos de 1.5 s
+00:00 +3: C:/Users/rubnl/Downloads/mobiles/test/unit/api_service_test.dart: ApiService inyecta Bearer token y decodifica el JSON
+00:00 +4: C:/Users/rubnl/Downloads/mobiles/test/unit/api_service_test.dart: ApiService propaga (rethrow) los errores HTTP
+00:00 +5: C:/Users/rubnl/Downloads/mobiles/test/unit/api_service_test.dart: ApiService enviarReporte env├¡a el c├│digo con la cabecera JWT
+00:00 +6: C:/Users/rubnl/Downloads/mobiles/test/unit/reportes_controller_test.dart: cargar() obtiene los reportes del repositorio y notifica
+00:00 +7: C:/Users/rubnl/Downloads/mobiles/test/unit/reportes_controller_test.dart: aplicarFiltro() reduce la lista visible
+00:00 +8: C:/Users/rubnl/Downloads/mobiles/test/unit/reportes_controller_test.dart: agregarReporte() persiste y actualiza el estado
+00:00 +9: C:/Users/rubnl/Downloads/mobiles/test/unit/reportes_controller_test.dart: sincronizar() marca pendientes como sincronizados
+00:00 +10: C:/Users/rubnl/Downloads/mobiles/test/unit/reporte_campo_test.dart: ReporteCampo (entidad inmutable) los getters privados y calculados devuelven el estado correcto
+00:00 +11: C:/Users/rubnl/Downloads/mobiles/test/unit/reporte_campo_test.dart: ReporteCampo (entidad inmutable) una emergencia pendiente se marca como cr├¡tica
+00:00 +12: C:/Users/rubnl/Downloads/mobiles/test/unit/reporte_campo_test.dart: ReporteCampo (entidad inmutable) assert rechaza c├│digos con formato inv├ílido
+00:00 +13: C:/Users/rubnl/Downloads/mobiles/test/unit/reporte_campo_test.dart: ReporteCampo (entidad inmutable) toMap y fromMap conservan todos los datos (persistencia)
+00:00 +14: C:/Users/rubnl/Downloads/mobiles/test/unit/reporte_campo_test.dart: ReporteCampo (entidad inmutable) copyWith genera una copia sin mutar el original
+00:00 +15: C:/Users/rubnl/Downloads/mobiles/test/widget/dashboard_widget_test.dart: el tablero renderiza filtros y la cuadr├¡cula
+00:02 +16: C:/Users/rubnl/Downloads/mobiles/test/widget/nuevo_reporte_widget_test.dart: el bot├│n permanece deshabilitado hasta aceptar t├®rminos
+00:02 +17: C:/Users/rubnl/Downloads/mobiles/test/widget/dashboard_widget_test.dart: los botones de acci├│n responden al tap
+00:03 +18: C:/Users/rubnl/Downloads/mobiles/test/widget/nuevo_reporte_widget_test.dart: valida el c├│digo con RegExp y guarda un reporte v├ílido
+00:03 +19: All tests passed!
