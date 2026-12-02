@@ -24,11 +24,11 @@ Status meanings:
 | `presentation` layer | PARCIAL | UI lives in `lib/presentation/views`; app entry point is in `lib/main.dart`. |
 | `domain` layer and use cases | PARCIAL | Generic activity entity, stats value, and repository contract exist; rubric-specific use cases/entities remain undefined. |
 | `data` layer and repository implementations | PARCIAL | SQLite database, DAO, and local repository exist for generic activity records; no remote data source. |
-| Clean Architecture boundaries | PARCIAL | The activity persistence slice separates domain/data; the existing sensor/catalog UI is not yet integrated with it and still uses plugins in presentation. |
+| Clean Architecture boundaries | PARCIAL | Activity persistence separates domain/data and is injected into reports and the sensor monitor; sensor/audio plugins remain directly used by presentation. |
 | Material Design 3 | COMPLETO (base) | `useMaterial3`, seeded `ColorScheme`, and shared card/app-bar themes are configured. |
-| Responsive design | PARCIAL | Scrollable layouts and `Expanded` are used; there are no adaptive breakpoints, and product rows use fixed image dimensions. |
+| Responsive design | PARCIAL | The catalog now caps wide content and adapts product imagery and metadata wrapping on narrow screens; other flows and device-level layouts still need broader validation. |
 | Slivers | NO IMPLEMENTADO | No `CustomScrollView` or sliver widgets found. |
-| `Wrap` | NO IMPLEMENTADO | Not used. |
+| `Wrap` | COMPLETO (selected layouts) | Used for report metrics and responsive product category/price metadata. |
 | `GridView` | NO IMPLEMENTADO | Catalog is a vertical list. |
 | Forms and form validation | PARCIAL | Activity entry form validates required description; EcoTrack/RutaSegura-specific forms remain unknown. |
 | Loading, empty, and error states | COMPLETO (reports) | Reports provide loading, empty history, retryable error, and activity-save feedback states. |
@@ -78,7 +78,7 @@ Status meanings:
 |---|---|
 | `dart analyze lib test` | Passed: no issues found. |
 | `flutter analyze` | Passed: no issues found. |
-| `flutter test` | Passed after P2 changes: 16 tests (13 unit, 3 widget), including the pending-reminder policy. |
+| `flutter test` | Passed after responsive UI changes: 17 tests (13 unit, 4 widget), including pending-reminder policy and a 320 px catalog viewport. |
 | `flutter build apk --release` | Passed after P2 changes: APK built at 50.0 MB. APK signing is still debug-configured. |
 | Secret-pattern scan | No matches in the scanned current worktree; full commit history was not certified. |
 
@@ -102,7 +102,7 @@ Status meanings:
 
 ### P2 — Improvement / user experience
 
-1. Refine Material 3 components, responsive layouts, typography, and consistent card patterns without moving business logic into UI.
+1. Refine Material 3 components and responsive layouts; catalog max-width, adaptive product imagery, and narrow-screen wrapping are now implemented, while wider UX review remains.
 2. Add explicit loading, empty, and recoverable error states; implement the screens/forms required by the official rubric.
 3. Integrate sensor shake events into the local activity history and surface audio/persistence errors; added for the generic record model.
 4. Add pending-activity notifications and a Workmanager check; Android/iOS registration and permission request are implemented, but device delivery and OS scheduling remain unverified.

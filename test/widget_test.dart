@@ -26,6 +26,26 @@ void main() {
     expect(find.byTooltip('Monitor de sensores'), findsOneWidget);
   });
 
+  testWidgets('catalog remains usable on a narrow screen', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MyApp(activityRecordRepository: _FakeActivityRecordRepository()),
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -1600));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Teclado Mecánico'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('sensor entry point opens the monitor screen', (
     WidgetTester tester,
   ) async {
