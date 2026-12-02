@@ -10,8 +10,12 @@ class ApiClient {
   ApiClient({
     required Uri baseUri,
     required AccessTokenStore tokenStore,
+    bool allowInsecureForDevelopment = false,
     http.Client? client,
-  }) : _baseUri = _normalizeBaseUri(baseUri),
+  }) : _baseUri = _normalizeBaseUri(
+         baseUri,
+         allowInsecureForDevelopment: allowInsecureForDevelopment,
+       ),
        _accessTokenStore = tokenStore,
        _client = client ?? http.Client();
 
@@ -25,6 +29,11 @@ class ApiClient {
 
   Future<Object?> post(String path, {Object? body}) =>
       _send('POST', path, body: body);
+
+  Future<Object?> put(String path, {Object? body}) =>
+      _send('PUT', path, body: body);
+
+  Future<Object?> delete(String path) => _send('DELETE', path);
 
   Future<Object?> _send(String method, String path, {Object? body}) async {
     final request = http.Request(method, _resolvePath(path))
@@ -84,8 +93,16 @@ class ApiClient {
     return resolved;
   }
 
-  static Uri _normalizeBaseUri(Uri uri) {
-    if (uri.scheme != 'https' ||
+  static Uri _normalizeBaseUri(
+    Uri uri, {
+    required bool allowInsecureForDevelopment,
+  }) {
+    final isHttps = uri.scheme == 'https';
+    final isPrivateHttp =
+        allowInsecureForDevelopment &&
+        uri.scheme == 'http' &&
+        _isPrivateNetworkHost(uri.host);
+    if ((!isHttps && !isPrivateHttp) ||
         uri.host.isEmpty ||
         uri.userInfo.isNotEmpty ||
         uri.hasQuery ||
@@ -93,11 +110,33 @@ class ApiClient {
       throw ArgumentError.value(
         uri,
         'baseUri',
-        'Use an HTTPS API URI without credentials, query, or fragment.',
+        'Use an HTTPS API URI, or an explicitly enabled private HTTP URI, '
+            'without credentials, query, or fragment.',
       );
     }
     final path = uri.path.endsWith('/') ? uri.path : '${uri.path}/';
     return uri.replace(path: path);
+  }
+
+  static bool _isPrivateNetworkHost(String host) {
+    if (host == 'localhost') return true;
+
+    final octets = host.split('.');
+    if (octets.length != 4) return false;
+    final parts = <int>[];
+    for (final octet in octets) {
+      final value = int.tryParse(octet);
+      if (value == null || value < 0 || value > 255) return false;
+      parts.add(value);
+    }
+
+    final first = parts[0];
+    final second = parts[1];
+    return first == 10 ||
+        first == 127 ||
+        (first == 172 && second >= 16 && second <= 31) ||
+        (first == 192 && second == 168) ||
+        (first == 169 && second == 254);
   }
 
   void close() {

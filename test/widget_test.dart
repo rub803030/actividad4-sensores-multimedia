@@ -5,12 +5,18 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
+import 'dart:convert';
+
 import 'package:actividad_sensores_multimedia/domain/entities/activity_record.dart';
 import 'package:actividad_sensores_multimedia/domain/entities/activity_record_stats.dart';
 import 'package:actividad_sensores_multimedia/domain/repositories/activity_record_repository.dart';
+import 'package:actividad_sensores_multimedia/data/remote/activity_sync_service.dart';
+import 'package:actividad_sensores_multimedia/data/remote/api_client.dart';
+import 'package:actividad_sensores_multimedia/data/security/access_token_store.dart';
 import 'package:actividad_sensores_multimedia/presentation/views/monitor_sensores_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:sensors_plus/sensors_plus.dart';
 
 import 'package:actividad_sensores_multimedia/main.dart';
@@ -212,6 +218,63 @@ void main() {
     expect(find.text('Actividades por tipo'), findsOneWidget);
     expect(repository.records, hasLength(1));
   });
+
+  testWidgets('reports can show remote stats and sync a pending activity', (
+    WidgetTester tester,
+  ) async {
+    final repository = _FakeActivityRecordRepository();
+    await repository.add(
+      ActivityRecord(
+        type: 'Sensor',
+        description: 'Pending shake',
+        createdAt: DateTime.utc(2026, 12, 2, 10),
+      ),
+    );
+    var remoteCount = 0;
+    final apiClient = ApiClient(
+      baseUri: Uri.https('api.example.test', '/api/v1'),
+      tokenStore: _FakeAccessTokenStore(),
+      client: _FakeHttpClient((request) async {
+        if (request.method == 'GET') {
+          return http.Response(
+            jsonEncode({
+              'total': remoteCount,
+              'byType': remoteCount == 0 ? <String, int>{} : {'Sensor': 1},
+            }),
+            200,
+          );
+        }
+
+        final body =
+            jsonDecode((request as http.Request).body) as Map<String, dynamic>;
+        final activities = body['activities'] as List<dynamic>;
+        remoteCount += activities.length;
+        return http.Response(
+          jsonEncode({'synced': activities.length, 'activities': activities}),
+          200,
+        );
+      }),
+    );
+    final syncService = ActivitySyncService(repository, apiClient);
+
+    await tester.pumpWidget(
+      MyApp(
+        activityRecordRepository: repository,
+        activitySyncService: syncService,
+      ),
+    );
+    await tester.tap(find.byTooltip('Reportes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Actividades remotas: 0'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('sync-activities-button')));
+    await tester.pumpAndSettle();
+
+    expect(repository.records.single.isSynced, isTrue);
+    expect(find.text('Actividades remotas: 1'), findsOneWidget);
+    expect(find.text('Se sincronizaron 1 actividades.'), findsOneWidget);
+    apiClient.close();
+  });
 }
 
 class _FakeActivityRecordRepository implements ActivityRecordRepository {
@@ -283,5 +346,32 @@ class _FakeActivityRecordRepository implements ActivityRecordRepository {
       isSynced: true,
     );
     return 1;
+  }
+}
+
+class _FakeAccessTokenStore implements AccessTokenStore {
+  @override
+  Future<void> clearToken() async {}
+
+  @override
+  Future<String?> readToken() async => null;
+
+  @override
+  Future<void> writeToken(String token) async {}
+}
+
+class _FakeHttpClient extends http.BaseClient {
+  _FakeHttpClient(this.handler);
+
+  final Future<http.Response> Function(http.BaseRequest request) handler;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final response = await handler(request);
+    return http.StreamedResponse(
+      Stream.value(utf8.encode(response.body)),
+      response.statusCode,
+      headers: response.headers,
+    );
   }
 }

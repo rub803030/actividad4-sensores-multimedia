@@ -1,6 +1,6 @@
 # Defensa oral — EcoTrack & RutaSegura Mobile
 
-> **Estado actual:** la pantalla inicial presenta las funciones del acelerómetro y permite abrir el monitor en tiempo real o los reportes locales. La entidad genérica de actividad se persiste en SQLite; reportes y sacudidas usan el repositorio local. Workmanager revisa periódicamente actividades pendientes y puede mostrar una notificación en Android/iOS, sujeto a permisos y políticas del sistema. Existe transporte HTTPS reusable con almacenamiento seguro del token y cabecera Bearer, pero no login, endpoint ni sincronización reales. Contrastar la guía con la rúbrica oficial cuando esté disponible.
+> **Estado actual:** la pantalla inicial presenta las funciones del acelerómetro y permite abrir el monitor en tiempo real o los reportes. La entidad genérica se persiste en SQLite y puede sincronizarse manualmente con una API local Node.js/Express/SQLite; el backend ofrece CRUD y estadísticas, pero no autenticación ni despliegue en la nube. Workmanager solo revisa actividades pendientes para notificaciones; no hace sincronización remota. Contrastar la guía con la rúbrica oficial cuando esté disponible.
 
 ## Clean Architecture
 
@@ -34,7 +34,7 @@
 
 **Buenas prácticas:** no hardcodear tokens, guardarlos con almacenamiento seguro apropiado, respetar expiración/renovación y evitar registrarlos en logs.
 
-**Estado actual:** `ApiClient` restringe el transporte a HTTPS, añade el token almacenado como `Authorization: Bearer`, decodifica JSON y convierte fallos HTTP/red/timeout/JSON en `ApiException`. `SecureAccessTokenStore` usa `flutter_secure_storage`. No hay endpoint, flujo de login, expiración ni refresh configurados porque falta el contrato del servidor.
+**Estado actual:** `ApiClient` decodifica JSON y convierte fallos HTTP/red/timeout/JSON en `ApiException`. Acepta HTTPS en todos los modos y HTTP solo para direcciones IPv4 privadas explícitamente habilitadas en Debug. El backend local actual no exige Bearer ni emite tokens; login, expiración y refresh quedan pendientes de la rúbrica oficial.
 
 ## ChangeNotifier
 
@@ -58,7 +58,7 @@
 
 **Uso adecuado:** sincronización o trabajo que debe poder reintentarse fuera de una sesión interactiva, según lo que requiera la rúbrica. No se debe prometer ejecución exacta a una hora concreta.
 
-**Estado actual:** Android registra una tarea periódica de 12 horas; iOS registra un `BGAppRefreshTask` con cadencia decidida por el sistema. La tarea consulta SQLite y solo notifica cuando el conteo pendiente es mayor que cero; no intenta sincronizar sin un endpoint conocido. La app solicita permiso de notificaciones desde reportes; la entrega real aún requiere pruebas en dispositivo.
+**Estado actual:** Android registra una tarea periódica de 12 horas; iOS registra un `BGAppRefreshTask` con cadencia decidida por el sistema. La tarea consulta SQLite y solo notifica cuando el conteo pendiente es mayor que cero; no sincroniza con la API. La sincronización remota es manual desde reportes. La entrega de notificaciones aún requiere pruebas en dispositivo.
 
 ## Accelerometer
 
@@ -78,7 +78,7 @@
 
 **¿Qué significa?** La app lee y escribe primero en una fuente local fiable; la interfaz puede funcionar sin red y los cambios pendientes se sincronizan cuando hay conectividad. Debe definirse cómo se resuelven errores, reintentos y conflictos.
 
-**Estado actual:** `ActivityRecordRepositoryImpl` guarda localmente y fuerza los registros nuevos a estado pendiente; la pantalla de reportes crea y muestra esos registros y sus conteos. Aún no hay fuente remota, worker de sincronización ni resolución de conflictos.
+**Estado actual:** `ActivityRecordRepositoryImpl` guarda localmente y fuerza los registros nuevos a estado pendiente. Desde reportes se pueden enviar al endpoint idempotente de sincronización; si el servidor responde correctamente, se marcan localmente como sincronizados. Los totales y conteos por tipo del servidor se muestran aparte. No hay sincronización automática ni resolución de conflictos de edición/borrado.
 
 ## Preguntas probables del profesor
 

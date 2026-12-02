@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/remote/activity_sync_service.dart';
 import '../../domain/entities/activity_record.dart';
 import '../../domain/entities/activity_record_stats.dart';
 import '../../domain/repositories/activity_record_repository.dart';
@@ -8,10 +9,12 @@ class ActivityReportsView extends StatefulWidget {
   const ActivityReportsView({
     super.key,
     required this.repository,
+    this.activitySyncService,
     this.requestNotificationPermission,
   });
 
   final ActivityRecordRepository repository;
+  final ActivitySyncService? activitySyncService;
   final Future<bool> Function()? requestNotificationPermission;
 
   @override
@@ -20,11 +23,14 @@ class ActivityReportsView extends StatefulWidget {
 
 class _ActivityReportsViewState extends State<ActivityReportsView> {
   late Future<_ReportSnapshot> _reportFuture;
+  Future<RemoteActivityStats>? _remoteStatsFuture;
+  bool _isSyncing = false;
 
   @override
   void initState() {
     super.initState();
     _reportFuture = _loadReport();
+    _remoteStatsFuture = widget.activitySyncService?.getStats();
   }
 
   Future<_ReportSnapshot> _loadReport() async {
@@ -41,7 +47,45 @@ class _ActivityReportsViewState extends State<ActivityReportsView> {
   void _reload() {
     setState(() {
       _reportFuture = _loadReport();
+      _remoteStatsFuture = widget.activitySyncService?.getStats();
     });
+  }
+
+  void _retryRemoteStats() {
+    final syncService = widget.activitySyncService;
+    if (syncService == null) return;
+    setState(() {
+      _remoteStatsFuture = syncService.getStats();
+    });
+  }
+
+  Future<void> _syncPendingActivities() async {
+    final syncService = widget.activitySyncService;
+    if (syncService == null || _isSyncing) return;
+    setState(() => _isSyncing = true);
+    try {
+      final syncedCount = await syncService.syncPending();
+      if (!mounted) return;
+      _reload();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            syncedCount == 0
+                ? 'No hay actividades pendientes para sincronizar.'
+                : 'Se sincronizaron $syncedCount actividades.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No se pudieron sincronizar actividades: $error'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSyncing = false);
+    }
   }
 
   Future<void> _enableNotifications() async {
@@ -101,6 +145,19 @@ class _ActivityReportsViewState extends State<ActivityReportsView> {
               onPressed: _enableNotifications,
               icon: const Icon(Icons.notifications_active_outlined),
             ),
+          if (widget.activitySyncService != null)
+            IconButton(
+              key: const Key('sync-activities-button'),
+              tooltip: 'Sincronizar actividades',
+              onPressed: _isSyncing ? null : _syncPendingActivities,
+              icon: _isSyncing
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.cloud_upload_outlined),
+            ),
           IconButton(
             tooltip: 'Actualizar reportes',
             onPressed: _reload,
@@ -129,7 +186,11 @@ class _ActivityReportsViewState extends State<ActivityReportsView> {
               onRetry: _reload,
             );
           }
-          return _ReportContent(report: report);
+          return _ReportContent(
+            report: report,
+            remoteStatsFuture: _remoteStatsFuture,
+            onRetryRemoteStats: _retryRemoteStats,
+          );
         },
       ),
     );
@@ -137,9 +198,15 @@ class _ActivityReportsViewState extends State<ActivityReportsView> {
 }
 
 class _ReportContent extends StatelessWidget {
-  const _ReportContent({required this.report});
+  const _ReportContent({
+    required this.report,
+    required this.remoteStatsFuture,
+    required this.onRetryRemoteStats,
+  });
 
   final _ReportSnapshot report;
+  final Future<RemoteActivityStats>? remoteStatsFuture;
+  final VoidCallback onRetryRemoteStats;
 
   @override
   Widget build(BuildContext context) {
@@ -159,6 +226,13 @@ class _ReportContent extends StatelessWidget {
               style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
+            if (remoteStatsFuture != null) ...[
+              const SizedBox(height: 12),
+              _RemoteActivityStatsCard(
+                future: remoteStatsFuture!,
+                onRetry: onRetryRemoteStats,
+              ),
+            ],
             const SizedBox(height: 12),
             Wrap(
               spacing: 12,
@@ -232,6 +306,90 @@ class _ReportContent extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _RemoteActivityStatsCard extends StatelessWidget {
+  const _RemoteActivityStatsCard({required this.future, required this.onRetry});
+
+  final Future<RemoteActivityStats> future;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return FutureBuilder<RemoteActivityStats>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: LinearProgressIndicator(),
+            ),
+          );
+        }
+        if (snapshot.hasError) {
+          return Card(
+            color: scheme.errorContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.cloud_off_outlined, color: scheme.error),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'No se pudieron cargar las estadísticas del servidor.',
+                        ),
+                        const SizedBox(height: 4),
+                        Text('${snapshot.error}'),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: IconButton(
+                            tooltip: 'Reintentar estadísticas del servidor',
+                            onPressed: onRetry,
+                            icon: const Icon(Icons.refresh),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        final stats = snapshot.data;
+        if (stats == null) {
+          return const SizedBox.shrink();
+        }
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Estadísticas del servidor',
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Text('Actividades remotas: ${stats.total}'),
+                for (final entry in stats.byType.entries)
+                  Text('${entry.key}: ${entry.value}'),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

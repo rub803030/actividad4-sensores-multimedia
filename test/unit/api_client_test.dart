@@ -63,6 +63,50 @@ void main() {
     api.close();
   });
 
+  test('allows private-network HTTP only when explicitly enabled', () {
+    expect(
+      () => ApiClient(
+        baseUri: Uri.parse('http://192.168.1.20:3000/api/v1'),
+        tokenStore: _FakeTokenStore(null),
+      ),
+      throwsArgumentError,
+    );
+
+    final api = ApiClient(
+      baseUri: Uri.parse('http://192.168.1.20:3000/api/v1'),
+      tokenStore: _FakeTokenStore(null),
+      allowInsecureForDevelopment: true,
+    );
+    api.close();
+
+    expect(
+      () => ApiClient(
+        baseUri: Uri.parse('http://api.example.test/api/v1'),
+        tokenStore: _FakeTokenStore(null),
+        allowInsecureForDevelopment: true,
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('sends PUT and DELETE requests to the configured API origin', () async {
+    final methods = <String>[];
+    final api = ApiClient(
+      baseUri: Uri.https('api.example.test', '/v1'),
+      tokenStore: _FakeTokenStore(null),
+      client: _FakeHttpClient((request) async {
+        methods.add(request.method);
+        return http.Response('', 204);
+      }),
+    );
+
+    await api.put('activities/1', body: {'description': 'Updated'});
+    await api.delete('activities/1');
+
+    expect(methods, ['PUT', 'DELETE']);
+    api.close();
+  });
+
   test('surfaces malformed JSON instead of returning a fallback', () async {
     final api = ApiClient(
       baseUri: Uri.https('api.example.test', '/'),

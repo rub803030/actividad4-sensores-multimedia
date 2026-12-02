@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/remote/activity_sync_service.dart';
 import '../../domain/repositories/activity_record_repository.dart';
 import 'activity_reports_view.dart';
 import 'monitor_sensores_view.dart';
@@ -8,10 +9,12 @@ class SensorHomeView extends StatelessWidget {
   const SensorHomeView({
     super.key,
     required this.repository,
+    this.activitySyncService,
     this.requestNotificationPermission,
   });
 
   final ActivityRecordRepository repository;
+  final ActivitySyncService? activitySyncService;
   final Future<bool> Function()? requestNotificationPermission;
 
   void _openMonitor(BuildContext context) {
@@ -27,6 +30,7 @@ class SensorHomeView extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => ActivityReportsView(
           repository: repository,
+          activitySyncService: activitySyncService,
           requestNotificationPermission: requestNotificationPermission,
         ),
       ),

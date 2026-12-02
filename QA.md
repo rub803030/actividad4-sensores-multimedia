@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-02
 **Branch:** `delov`
-**Scope:** P0 persistence, generic local reports, reusable REST/JWT transport, sensor activity recording, and pending-activity reminders. The official API contract and rubric-specific flows remain unimplemented.
+**Scope:** P0 persistence, local reports, a development REST API with manual sync, sensor activity recording, and pending-activity reminders. Authentication and rubric-specific flows remain unimplemented.
 
 ## Functional flow observed
 
@@ -17,7 +17,7 @@
 9. A newly detected shake is saved as a pending `Sensor` activity.
 10. Android schedules a 12-hour periodic check, while iOS schedules a system-managed `BGAppRefreshTask`; either shows a local notification only when pending records exist. The report screen requests notification permission explicitly.
 
-There is no sign-in endpoint or remote record synchronization. API client behavior is verified with a fake HTTP client, not a live service. Background scheduling and notification delivery still require device-level verification.
+There is no sign-in endpoint or cloud service. The local API supports idempotent activity sync and server-side statistics; sync is initiated manually from reports. Background scheduling and notification delivery still require device-level verification.
 
 ## Automated checks performed
 
@@ -25,7 +25,7 @@ There is no sign-in endpoint or remote record synchronization. API client behavi
 |---|---|---|---|
 | `dart analyze lib test` | No Dart diagnostics in application/tests | No issues found | PASS |
 | `flutter analyze` | Flutter analysis completes | No issues found | PASS |
-| `flutter test` | Unit and widget tests pass | 22 tests passed (14 unit, 8 widget), including local counts by type, reminder policy, sensor audio error feedback, narrow-screen layouts, and form keyboard insets | PASS |
+| `flutter test` | Unit and widget tests pass | 28 tests passed (19 unit, 9 widget), including API CRUD/sync/statistics, local counts by type, reminders, narrow-screen layouts, and form keyboard insets | PASS |
 | `flutter build apk --release` | Release variant compiles without debug signing | Latest build succeeded at 50.1 MB; `apksigner` confirmed the APK is unsigned without local keys | PASS (UNSIGNED) |
 | Current-worktree and reachable-history secret-pattern scan | No common credential/token/private-key patterns in tracked text files | No matches in 183 reachable text blobs across local refs; heuristic patterns and selected extensions only | PARTIAL |
 
@@ -41,19 +41,20 @@ There is no sign-in endpoint or remote record synchronization. API client behavi
 | QA-06 | Manually play alert | Bundled audio plays or a visible error is shown | Code path and asset exist; not runtime-tested. |
 | QA-07 | Leave sensor screen | Timer, subscription, and player are released | Cleanup is implemented in `dispose`; no lifecycle widget test exists. |
 | QA-08 | Reopen database with saved record | Saved record remains available | Passed in a file-backed SQLite test after closing and reopening `AppDatabase`; an on-device hot restart was not run. |
-| QA-09 | API client and JWT transport | HTTPS request carries Bearer token, decodes JSON, and surfaces HTTP/JSON failures | Passed against fake HTTP responses; secure storage adapter is implemented, but no live login or API endpoint is configured. |
-| QA-10 | Report aggregate counts | Totals, synced/pending counts, type distribution, history, and statistics are accurate | DAO and repository tests verify local counts by type; report chart renders from the local repository fake; no remote synchronization is connected. |
-| QA-11 | Widget tests | Tests validate current app behavior | Eight widget tests pass on the host and connected Android 16 device for the sensor home and navigation, 320 px sensor/report responsiveness, form keyboard handling, audio error feedback, and report activity entry/history. |
+| QA-09 | API client and local API | API client decodes JSON, handles errors, and permits private HTTP only in Debug; local API validates and persists activity requests | Client and server tests passed; the API is unauthenticated and intended only for a trusted private network. |
+| QA-10 | Report aggregate counts | Local and remote activity counts are shown accurately | DAO and API tests verify type counts; sync service tests verify successful marking and preserves pending state on failure. |
+| QA-11 | Widget tests | Tests validate current app behavior | Nine widget tests pass on the host. The API-enabled device run could not install its test APK (`INSTALL_FAILED_USER_RESTRICTED`), so no device retry was attempted. |
 | QA-12 | Android release signing | Release uses a configured private keystore, or is explicitly unsigned if none is configured | Build passed unsigned; `apksigner` confirmed the artifact has no signature. A local test with dummy, incomplete properties failed with the expected explicit error. Signed-artifact verification awaits a private keystore. |
 | QA-13 | Shake event persistence | A newly detected shake is added as a pending Sensor activity | Wired to the local repository; requires hardware/emulator sensor test. |
 | QA-14 | Pending reminder policy | A reminder is shown only when the local pending count is greater than zero | Unit tests added for positive and zero counts; OS notification delivery is not device-tested. |
 | QA-15 | Background scheduling | Android registers a 12-hour interval; iOS registers a system-managed `BGAppRefreshTask` | Registration code and platform configuration added; OS scheduling has not been observed on devices. |
-| QA-16 | Narrow sensor-home viewport | Sensor information and navigation remain usable at 320 px width | Widget test passed on host and connected Android; manual accessibility-text-scale testing remains open. |
+| QA-16 | Narrow sensor-home viewport | Sensor information and navigation remain usable at 320 px width | Widget test passed on host; manual accessibility-text-scale testing remains open. |
+| QA-17 | Android-to-PC API sync | Device sends a pending record to the PC-hosted API and reads remote statistics | Not verified: Android canceled installation of the test APK (`INSTALL_FAILED_USER_RESTRICTED`); no retry was attempted. |
 
 ## Minimum test suite still required
 
-- **Current count:** fourteen unit tests and eight widget tests pass.
-- **Still needed:** live API/auth integration tests, secure-storage platform tests, and migration tests when a schema upgrade is introduced.
+- **Current count:** nineteen unit tests and nine widget tests pass.
+- **Still needed:** connected Android-to-PC API sync test, authentication if the official contract requires it, and migration tests when a schema upgrade is introduced.
 - Add device-level sensor/audio, notification permission/delivery, background scheduling, process-restart, and sync conflict/retry checks.
 
 No expected/obtained result is marked as a successful device test unless it was actually run. Sensor/audio checks above are source-inspection results, not hardware QA.
