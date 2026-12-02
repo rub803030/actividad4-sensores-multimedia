@@ -151,6 +151,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('activity form remains usable when the keyboard is visible', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+
+    await tester.pumpWidget(
+      MyApp(activityRecordRepository: _FakeActivityRecordRepository()),
+    );
+    await tester.tap(find.byTooltip('Reportes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Registrar actividad'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('activity-description')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('reports can save and display a local activity', (
     WidgetTester tester,
   ) async {

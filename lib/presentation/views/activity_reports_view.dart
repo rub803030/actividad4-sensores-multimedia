@@ -414,6 +414,7 @@ class _ActivityFormDialogState extends State<_ActivityFormDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: const Text('Registrar actividad'),
       content: Form(
         key: _formKey,
