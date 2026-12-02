@@ -50,9 +50,9 @@ Status meanings:
 | Widget tests | COMPLETO (minimum count) | Four passing widget tests cover catalog rendering/responsiveness, sensor navigation, and registering/displaying a local activity. |
 | Static analysis | COMPLETO | `dart analyze lib test` and standard `flutter analyze` passed with no issues. |
 | Android release build | COMPLETO (unsigned local build) | Release compiles without using the debug key; with no local signing properties, the resulting APK is unsigned. |
-| Android release signing | PARCIAL | Release builds use a private `android/key.properties` keystore when configured; without it, artifacts are unsigned. No production keystore has been supplied or tested. |
+| Android release signing | PARCIAL | Release builds use a private `android/key.properties` keystore when configured; without it, artifacts are unsigned. Incomplete properties fail explicitly (verified with dummy values); no production keystore has been supplied or tested. |
 | Secret scan | PARCIAL | A targeted scan of the current worktree found no matches for common API-key/token/private-key patterns. This is not a full historical Git scan or a guarantee of no secrets. |
-| Official practice compliance | PARCIAL / UNVERIFIED | The official rubric was not present in the repository; the project README still says "A new Flutter project." |
+| Official practice compliance | PARCIAL / UNVERIFIED | The official rubric was not present in the repository; the README now documents the current demo scope and outstanding rubric/API dependencies. |
 
 ## Architecture and implementation findings
 
