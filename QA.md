@@ -26,6 +26,7 @@ There is no sign-in endpoint or cloud service. The local API supports idempotent
 | `dart analyze lib test` | No Dart diagnostics in application/tests | No issues found | PASS |
 | `flutter analyze` | Flutter analysis completes | No issues found | PASS |
 | `flutter test` | Unit and widget tests pass | 28 tests passed (19 unit, 9 widget), including API CRUD/sync/statistics, local counts by type, reminders, narrow-screen layouts, and form keyboard insets | PASS |
+| Android API integration test | Physical Android syncs a pending local activity with the PC-hosted API | `flutter test -d <Android-device> --dart-define=API_BASE_URL=http://<PC-private-IP>:3000/api/v1 integration_test/local_api_sync_test.dart` passed; the APK installed, the local activity was marked synced, and remote statistics reported one activity. The temporary API database was removed afterward. | PASS |
 | `flutter build apk --release` | Release variant compiles without debug signing | Latest build succeeded at 50.1 MB; `apksigner` confirmed the APK is unsigned without local keys | PASS (UNSIGNED) |
 | Current-worktree and reachable-history secret-pattern scan | No common credential/token/private-key patterns in tracked text files | No matches in 183 reachable text blobs across local refs; heuristic patterns and selected extensions only | PARTIAL |
 
@@ -43,18 +44,18 @@ There is no sign-in endpoint or cloud service. The local API supports idempotent
 | QA-08 | Reopen database with saved record | Saved record remains available | Passed in a file-backed SQLite test after closing and reopening `AppDatabase`; an on-device hot restart was not run. |
 | QA-09 | API client and local API | API client decodes JSON, handles errors, and permits private HTTP only in Debug; local API validates and persists activity requests | Client and server tests passed; the API is unauthenticated and intended only for a trusted private network. |
 | QA-10 | Report aggregate counts | Local and remote activity counts are shown accurately | DAO and API tests verify type counts; sync service tests verify successful marking and preserves pending state on failure. |
-| QA-11 | Widget tests | Tests validate current app behavior | Nine widget tests pass on the host. The API-enabled device run could not install its test APK (`INSTALL_FAILED_USER_RESTRICTED`), so no device retry was attempted. |
+| QA-11 | Widget tests | Tests validate current app behavior | Nine widget tests pass on the host. |
 | QA-12 | Android release signing | Release uses a configured private keystore, or is explicitly unsigned if none is configured | Build passed unsigned; `apksigner` confirmed the artifact has no signature. A local test with dummy, incomplete properties failed with the expected explicit error. Signed-artifact verification awaits a private keystore. |
 | QA-13 | Shake event persistence | A newly detected shake is added as a pending Sensor activity | Wired to the local repository; requires hardware/emulator sensor test. |
 | QA-14 | Pending reminder policy | A reminder is shown only when the local pending count is greater than zero | Unit tests added for positive and zero counts; OS notification delivery is not device-tested. |
 | QA-15 | Background scheduling | Android registers a 12-hour interval; iOS registers a system-managed `BGAppRefreshTask` | Registration code and platform configuration added; OS scheduling has not been observed on devices. |
 | QA-16 | Narrow sensor-home viewport | Sensor information and navigation remain usable at 320 px width | Widget test passed on host; manual accessibility-text-scale testing remains open. |
-| QA-17 | Android-to-PC API sync | Device sends a pending record to the PC-hosted API and reads remote statistics | Not verified: Android canceled installation of the test APK (`INSTALL_FAILED_USER_RESTRICTED`); no retry was attempted. |
+| QA-17 | Android-to-PC API sync | Device sends a pending record to the PC-hosted API and reads remote statistics | Passed on the connected Android 16 device over the private LAN. The test confirmed the local record became synced and the API returned one remote activity. |
 
 ## Minimum test suite still required
 
 - **Current count:** nineteen unit tests and nine widget tests pass.
-- **Still needed:** connected Android-to-PC API sync test, authentication if the official contract requires it, and migration tests when a schema upgrade is introduced.
+- **Still needed:** authentication if the official contract requires it, and migration tests when a schema upgrade is introduced.
 - Add device-level sensor/audio, notification permission/delivery, background scheduling, process-restart, and sync conflict/retry checks.
 
 No expected/obtained result is marked as a successful device test unless it was actually run. Sensor/audio checks above are source-inspection results, not hardware QA.

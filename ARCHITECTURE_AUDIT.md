@@ -99,7 +99,7 @@ Status meanings:
 2. Implement login/token refresh if required; the current local API intentionally has no authentication.
 3. Add background sync and conflict/error resolution if required by the official offline requirements.
 4. Refine the local report screen once official metrics and record types are known; local totals, status counts, history, and progress are present.
-5. Run the added Android-to-PC API integration test after device installation is approved; add auth integration only if the rubric requires it.
+5. Keep the Android-to-PC API integration test passing as the API or client contract changes; add auth integration only if the rubric requires it.
 
 ### P2 — Improvement / user experience
 
@@ -115,7 +115,6 @@ Status meanings:
 - The current app is a local sensor/multimedia demo rather than a visible EcoTrack/RutaSegura implementation.
 - Persistence and a generic local report flow are wired together, but still need the official record schema.
 - The local API is unauthenticated and development-only; production HTTPS, authentication, deployment, and automatic sync remain open.
-- Android-to-PC API synchronization remains unverified because installation of the test APK was canceled on the device.
 - No production keystore is available; unsigned builds are intentional until private signing properties are configured.
 - Android release builds pass with a Flutter warning that `workmanager_android` still applies the Kotlin Gradle Plugin; future Flutter versions may require a plugin update.
 - Secret scan covered reachable text blobs matching selected file extensions and common credential patterns; it was not an external scanner and cannot certify that all secret formats or unreachable objects are clear.
