@@ -45,8 +45,8 @@ Status meanings:
 | `audioplayers` and bundled audio | COMPLETO (demo) | Dependency and `assets/audio/alerta_sacudida.mp3` are present and used. Playback errors are shown in the monitor. |
 | Local notifications | PARCIAL | Runtime permission can be requested on Android/iOS; a local reminder is posted only when the background check finds pending activities. OS delivery is not device-tested. |
 | Workmanager/background work | PARCIAL | Android uses a 12-hour periodic interval; iOS registers a permitted `BGAppRefreshTask` whose cadence is system-controlled. Both check local pending records only; no API sync is attempted. |
-| Reports and statistics | PARCIAL | Material 3 screen shows local totals, synced/pending counts, synchronization progress, and recent history; remote sync and rubric-specific metrics remain pending. |
-| Unit tests | PARCIAL | Thirteen unit tests cover serialization, DAO persistence/counts/SQL-looking input, pending writes, reminder policy, Bearer/JSON, HTTP/network failures, origin restriction, and invalid JSON; no real API/auth tests yet. |
+| Reports and statistics | PARCIAL | Material 3 screen shows local totals, synced/pending counts, a type-distribution chart, synchronization progress, and recent history; remote sync and rubric-specific metrics remain pending. |
+| Unit tests | PARCIAL | Fourteen unit tests cover serialization, DAO persistence/counts by type/SQL-looking input, pending writes, reminder policy, Bearer/JSON, HTTP/network failures, origin restriction, and invalid JSON; no real API/auth tests yet. |
 | Widget tests | COMPLETO (minimum count) | Eight passing widget tests cover product details, catalog/sensor/report responsiveness, form usability with keyboard insets, audio error feedback, and local activity registration/history. |
 | Static analysis | COMPLETO | `dart analyze lib test` and standard `flutter analyze` passed with no issues. |
 | Android release build | COMPLETO (unsigned local build) | Release compiles without using the debug key; with no local signing properties, the resulting APK is unsigned. |
@@ -79,7 +79,7 @@ Status meanings:
 |---|---|
 | `dart analyze lib test` | Passed: no issues found. |
 | `flutter analyze` | Passed: no issues found. |
-| `flutter test` | Passed after form responsiveness coverage: 21 tests (13 unit, 8 widget), including pending-reminder policy and compact catalog/sensor/report/form viewports. |
+| `flutter test` | Passed after local type-reporting coverage: 22 tests (14 unit, 8 widget), including pending-reminder policy and compact catalog/sensor/report/form viewports. |
 | `flutter build apk --release` | Passed at 50.1 MB without `android/key.properties`; `apksigner` confirmed the artifact is unsigned and does not verify for installation/distribution. |
 | Secret-pattern scan | No matches in the scanned current worktree; full commit history was not certified. |
 

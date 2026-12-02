@@ -10,6 +10,8 @@ abstract interface class ActivityRecordRepository {
 
   Future<ActivityRecordStats> getStats();
 
+  Future<Map<String, int>> getTypeCounts();
+
   Future<int> markSynced(int id);
 
   Future<int> delete(int id);

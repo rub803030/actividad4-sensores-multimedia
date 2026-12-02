@@ -46,5 +46,6 @@ void main() {
     expect(record.id, isNotNull);
     expect(record.isSynced, isFalse);
     expect((await repository.getStats()).pending, 1);
+    expect(await repository.getTypeCounts(), {'route': 1});
   });
 }

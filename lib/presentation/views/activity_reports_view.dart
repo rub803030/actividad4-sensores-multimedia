@@ -30,7 +30,12 @@ class _ActivityReportsViewState extends State<ActivityReportsView> {
   Future<_ReportSnapshot> _loadReport() async {
     final stats = await widget.repository.getStats();
     final history = await widget.repository.getHistory(limit: 20);
-    return _ReportSnapshot(stats: stats, history: history);
+    final typeCounts = await widget.repository.getTypeCounts();
+    return _ReportSnapshot(
+      stats: stats,
+      history: history,
+      typeCounts: typeCounts,
+    );
   }
 
   void _reload() {
@@ -209,6 +214,10 @@ class _ReportContent extends StatelessWidget {
                 ),
               ),
             ),
+            if (report.typeCounts.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              _ActivityTypeChart(counts: report.typeCounts),
+            ],
             const SizedBox(height: 20),
             Text(
               'Historial reciente',
@@ -220,6 +229,69 @@ class _ReportContent extends StatelessWidget {
               const _EmptyHistory()
             else
               ...report.history.map((record) => _HistoryCard(record: record)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ActivityTypeChart extends StatelessWidget {
+  const _ActivityTypeChart({required this.counts});
+
+  final Map<String, int> counts;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final maxCount = counts.values.reduce(
+      (largest, count) => count > largest ? count : largest,
+    );
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Actividades por tipo',
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            for (final entry in counts.entries)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            entry.key,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text('${entry.value}'),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Semantics(
+                      label: '${entry.key}: ${entry.value} registros',
+                      child: LinearProgressIndicator(
+                        value: entry.value / maxCount,
+                        color: scheme.primary,
+                        minHeight: 8,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
@@ -471,8 +543,13 @@ class _ActivityFormDialogState extends State<_ActivityFormDialog> {
 }
 
 class _ReportSnapshot {
-  const _ReportSnapshot({required this.stats, required this.history});
+  const _ReportSnapshot({
+    required this.stats,
+    required this.history,
+    required this.typeCounts,
+  });
 
   final ActivityRecordStats stats;
   final List<ActivityRecord> history;
+  final Map<String, int> typeCounts;
 }

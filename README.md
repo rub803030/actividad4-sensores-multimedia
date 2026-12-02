@@ -16,7 +16,8 @@ actividades, persistencia local y reportes.
   guardan localmente como actividades pendientes.
 - Reproducción de audio para la demostración del sensor.
 - Persistencia SQLite mediante DAO y repositorio local.
-- Reportes de actividad: total, estado de sincronización, pendientes e historial.
+- Reportes de actividad: totales, estado de sincronización, distribución local
+  por tipo e historial.
 - Cliente HTTP reutilizable con decodificación JSON y autorización Bearer; aún
   no está conectado a endpoints de negocio.
 - Recordatorios locales para actividades pendientes y comprobaciones en segundo

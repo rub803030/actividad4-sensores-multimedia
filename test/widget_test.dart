@@ -195,6 +195,7 @@ void main() {
 
     expect(find.textContaining('Ruta guardada sin conexión'), findsOneWidget);
     expect(find.text('Total registros'), findsOneWidget);
+    expect(find.text('Actividades por tipo'), findsOneWidget);
     expect(repository.records, hasLength(1));
   });
 }
@@ -244,6 +245,15 @@ class _FakeActivityRecordRepository implements ActivityRecordRepository {
       synced: synced,
       pending: records.length - synced,
     );
+  }
+
+  @override
+  Future<Map<String, int>> getTypeCounts() async {
+    final counts = <String, int>{};
+    for (final record in records) {
+      counts.update(record.type, (count) => count + 1, ifAbsent: () => 1);
+    }
+    return counts;
   }
 
   @override

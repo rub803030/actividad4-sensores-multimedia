@@ -61,6 +61,14 @@ class ActivityRecordDao {
     );
   }
 
+  Future<Map<String, int>> getTypeCounts() async {
+    final database = await _getDatabase();
+    final rows = await database.rawQuery(
+      ActivityRecordSchema.selectTypeCountsV1,
+    );
+    return {for (final row in rows) row['type'] as String: row['count'] as int};
+  }
+
   Future<int> markSynced(int id) async {
     final database = await _getDatabase();
     return database.update(

@@ -56,6 +56,16 @@ void main() {
     expect(await dao.markSynced(pending.id!), 1);
   });
 
+  test('counts records by type across the full local history', () async {
+    expect(await dao.getTypeCounts(), isEmpty);
+
+    await dao.insert(_record('Eco', 'First local activity'));
+    await dao.insert(_record('Eco', 'Second local activity'));
+    await dao.insert(_record('Sensor', 'Shake detected'));
+
+    expect(await dao.getTypeCounts(), {'Eco': 2, 'Sensor': 1});
+  });
+
   test('stores SQL-looking text as data without executing it', () async {
     const description = "trip'); DROP TABLE activity_records; --";
     final inserted = await dao.insert(_record('note', description));

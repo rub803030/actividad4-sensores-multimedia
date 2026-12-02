@@ -68,5 +68,8 @@ class _StatsRepository implements ActivityRecordRepository {
   Future<ActivityRecordStats> getStats() async => stats;
 
   @override
+  Future<Map<String, int>> getTypeCounts() async => const {};
+
+  @override
   Future<int> markSynced(int id) => throw UnimplementedError();
 }

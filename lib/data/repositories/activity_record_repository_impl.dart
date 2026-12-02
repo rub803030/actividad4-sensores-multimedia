@@ -30,6 +30,9 @@ class ActivityRecordRepositoryImpl implements ActivityRecordRepository {
   Future<ActivityRecordStats> getStats() => _dao.getStats();
 
   @override
+  Future<Map<String, int>> getTypeCounts() => _dao.getTypeCounts();
+
+  @override
   Future<int> markSynced(int id) => _dao.markSynced(id);
 
   @override

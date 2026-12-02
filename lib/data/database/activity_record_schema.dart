@@ -23,4 +23,11 @@ class ActivityRecordSchema {
       COALESCE(SUM(CASE WHEN is_synced = 1 THEN 1 ELSE 0 END), 0) AS synced
     FROM activity_records
   ''';
+
+  static const String selectTypeCountsV1 = '''
+    SELECT type, COUNT(*) AS count
+    FROM activity_records
+    GROUP BY type
+    ORDER BY type COLLATE NOCASE
+  ''';
 }
