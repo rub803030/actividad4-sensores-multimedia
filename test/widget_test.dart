@@ -8,8 +8,10 @@
 import 'package:actividad_sensores_multimedia/domain/entities/activity_record.dart';
 import 'package:actividad_sensores_multimedia/domain/entities/activity_record_stats.dart';
 import 'package:actividad_sensores_multimedia/domain/repositories/activity_record_repository.dart';
+import 'package:actividad_sensores_multimedia/presentation/views/monitor_sensores_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 
 import 'package:actividad_sensores_multimedia/main.dart';
 
@@ -72,16 +74,59 @@ void main() {
   testWidgets('sensor entry point opens the monitor screen', (
     WidgetTester tester,
   ) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       MyApp(activityRecordRepository: _FakeActivityRecordRepository()),
     );
     await tester.tap(find.byTooltip('Monitor de sensores'));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
     await tester.drag(find.byType(Scrollable).last, const Offset(0, -500));
     await tester.pumpAndSettle();
 
     expect(find.text('Monitor de Sensores'), findsOneWidget);
     expect(find.text('Probar audio manualmente'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('audio errors show while the accelerometer is available', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MonitorSensoresView(
+          repository: _FakeActivityRecordRepository(),
+          accelerometerEvents: const Stream<AccelerometerEvent>.empty(),
+          playAlert: () async {
+            throw StateError('audio unavailable');
+          },
+        ),
+      ),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Probar audio manualmente'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Probar audio manualmente'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'No se pudo reproducir el audio de alerta: Bad state: audio unavailable',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'No se detectó un acelerómetro disponible en este dispositivo.',
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('reports layout remains usable on a narrow screen', (

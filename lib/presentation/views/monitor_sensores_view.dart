@@ -8,9 +8,16 @@ import '../../domain/entities/activity_record.dart';
 import '../../domain/repositories/activity_record_repository.dart';
 
 class MonitorSensoresView extends StatefulWidget {
-  const MonitorSensoresView({super.key, required this.repository});
+  const MonitorSensoresView({
+    super.key,
+    required this.repository,
+    this.accelerometerEvents,
+    this.playAlert,
+  });
 
   final ActivityRecordRepository repository;
+  final Stream<AccelerometerEvent>? accelerometerEvents;
+  final Future<void> Function()? playAlert;
 
   @override
   State<MonitorSensoresView> createState() => _MonitorSensoresViewState();
@@ -42,7 +49,8 @@ class _MonitorSensoresViewState extends State<MonitorSensoresView> {
 
   void _iniciarEscuchaAcelerometro() {
     try {
-      _accelerometerSubscription = accelerometerEventStream().listen(
+      final stream = widget.accelerometerEvents ?? accelerometerEventStream();
+      _accelerometerSubscription = stream.listen(
         (AccelerometerEvent event) {
           final bool sacudida =
               event.x.abs() > _umbralSacudida ||
@@ -84,8 +92,13 @@ class _MonitorSensoresViewState extends State<MonitorSensoresView> {
     }
     _ultimaReproduccion = ahora;
     try {
-      await _audioPlayer.stop();
-      await _audioPlayer.play(AssetSource('audio/alerta_sacudida.mp3'));
+      final playAlert = widget.playAlert;
+      if (playAlert == null) {
+        await _audioPlayer.stop();
+        await _audioPlayer.play(AssetSource('audio/alerta_sacudida.mp3'));
+      } else {
+        await playAlert();
+      }
       if (mounted) {
         setState(() {
           _mensajeAudioError = null;
@@ -257,10 +270,12 @@ class _MonitorSensoresViewState extends State<MonitorSensoresView> {
                     children: [
                       Icon(Icons.analytics_outlined, color: scheme.primary),
                       const SizedBox(width: 8),
-                      Text(
-                        'Coordenadas del acelerómetro (m/s²)',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                      Expanded(
+                        child: Text(
+                          'Coordenadas del acelerómetro (m/s²)',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ],
                   ),
@@ -306,29 +321,29 @@ class _MonitorSensoresViewState extends State<MonitorSensoresView> {
                         style: TextStyle(color: scheme.onErrorContainer),
                       ),
                     ),
-                    if (_mensajeRegistroError != null)
-                      Card(
-                        color: scheme.errorContainer,
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Text(
-                            _mensajeRegistroError!,
-                            style: TextStyle(color: scheme.onErrorContainer),
-                          ),
-                        ),
-                      ),
-                    if (_mensajeAudioError != null)
-                      Card(
-                        color: scheme.errorContainer,
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Text(
-                            _mensajeAudioError!,
-                            style: TextStyle(color: scheme.onErrorContainer),
-                          ),
-                        ),
-                      ),
                   ],
+                ),
+              ),
+            ),
+          if (_mensajeRegistroError != null)
+            Card(
+              color: scheme.errorContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(
+                  _mensajeRegistroError!,
+                  style: TextStyle(color: scheme.onErrorContainer),
+                ),
+              ),
+            ),
+          if (_mensajeAudioError != null)
+            Card(
+              color: scheme.errorContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(
+                  _mensajeAudioError!,
+                  style: TextStyle(color: scheme.onErrorContainer),
                 ),
               ),
             ),

@@ -25,7 +25,7 @@ There is no sign-in endpoint or remote record synchronization. API client behavi
 |---|---|---|---|
 | `dart analyze lib test` | No Dart diagnostics in application/tests | No issues found | PASS |
 | `flutter analyze` | Flutter analysis completes | No issues found | PASS |
-| `flutter test` | Unit and widget tests pass | 19 tests passed (13 unit, 6 widget), including reminder policy and narrow-screen catalog and report tests | PASS |
+| `flutter test` | Unit and widget tests pass | 20 tests passed (13 unit, 7 widget), including reminder policy, sensor audio error feedback, and narrow-screen catalog, sensor, and report tests | PASS |
 | `flutter build apk --release` | Release variant compiles without debug signing | Built at 50.0 MB; `apksigner` confirms the APK is unsigned without local keys | PASS (UNSIGNED) |
 | Current-worktree secret-pattern scan | No obvious credential/token/private-key pattern match | No matches observed; not a full Git history scan | PARTIAL |
 
@@ -43,7 +43,7 @@ There is no sign-in endpoint or remote record synchronization. API client behavi
 | QA-08 | Reopen database with saved record | Saved record remains available | Passed in a file-backed SQLite test after closing and reopening `AppDatabase`; an on-device hot restart was not run. |
 | QA-09 | API client and JWT transport | HTTPS request carries Bearer token, decodes JSON, and surfaces HTTP/JSON failures | Passed against fake HTTP responses; secure storage adapter is implemented, but no live login or API endpoint is configured. |
 | QA-10 | Report aggregate counts | Totals, synced/pending counts, history, and statistics are accurate | DAO tests and report widget using an in-memory fake pass; no remote synchronization is connected. |
-| QA-11 | Widget tests | Tests validate current app behavior | Six widget tests pass for catalog rendering/product details, 320 px catalog/report responsiveness, sensor navigation, and report activity entry/history. |
+| QA-11 | Widget tests | Tests validate current app behavior | Seven widget tests pass for product details, 320 px catalog/sensor/report responsiveness, audio error feedback, sensor navigation, and report activity entry/history. |
 | QA-12 | Android release signing | Release uses a configured private keystore, or is explicitly unsigned if none is configured | Build passed unsigned; `apksigner` confirmed the artifact has no signature. A local test with dummy, incomplete properties failed with the expected explicit error. Signed-artifact verification awaits a private keystore. |
 | QA-13 | Shake event persistence | A newly detected shake is added as a pending Sensor activity | Wired to the local repository; requires hardware/emulator sensor test. |
 | QA-14 | Pending reminder policy | A reminder is shown only when the local pending count is greater than zero | Unit tests added for positive and zero counts; OS notification delivery is not device-tested. |
@@ -52,7 +52,7 @@ There is no sign-in endpoint or remote record synchronization. API client behavi
 
 ## Minimum test suite still required
 
-- **Current count:** thirteen unit tests and six widget tests pass.
+- **Current count:** thirteen unit tests and seven widget tests pass.
 - **Still needed:** live API/auth integration tests, secure-storage platform tests, and migration tests when a schema upgrade is introduced.
 - Add device-level sensor/audio, notification permission/delivery, background scheduling, process-restart, and sync conflict/retry checks.
 
