@@ -1,12 +1,12 @@
 # Defensa oral — EcoTrack & RutaSegura Mobile
 
-> **Estado del proyecto al auditarlo:** el repositorio todavía contiene un catálogo de productos y una demostración de acelerómetro/audio. No se encontró una implementación de EcoTrack/RutaSegura, SQLite, API/JWT, reportes ni tareas en segundo plano. Las explicaciones de los conceptos ausentes describen cómo se deberían aplicar; no afirman que ya estén implementados. Contrastar esta guía con la rúbrica oficial cuando esté disponible.
+> **Estado actual:** el catálogo y la demostración de acelerómetro/audio siguen siendo las pantallas de la app. Ya existe una capa de dominio/datos y persistencia SQLite para una entidad genérica de actividad, pero aún no está conectada a la UI ni a sincronización remota. API/JWT, reportes visuales y tareas en segundo plano siguen pendientes. Contrastar la guía con la rúbrica oficial cuando esté disponible.
 
 ## Clean Architecture
 
 **¿Qué es?** Una forma de organizar el código para que las reglas del negocio no dependan de Flutter, SQLite, HTTP ni de widgets. El dominio define entidades, casos de uso y contratos; data implementa esos contratos con fuentes locales/remotas; presentation muestra el estado y recibe acciones del usuario.
 
-**¿Cómo se usa aquí?** Actualmente solo se observa presentation. El monitor importa directamente `sensors_plus` y `audioplayers`, por lo que todavía no existe separación Clean Architecture. Para cerrar la práctica, la capa de dominio debe expresar los casos de uso de la rúbrica y la capa de datos debe encapsular DAO y API sin filtrar sus detalles al UI.
+**¿Cómo se usa aquí?** La entidad y el contrato `ActivityRecordRepository` están en domain; `AppDatabase`, `ActivityRecordDao` y `ActivityRecordRepositoryImpl` están en data. Este límite está aplicado al registro genérico, pero no a todas las funciones: el monitor todavía importa directamente `sensors_plus` y `audioplayers`, y el repositorio aún no está inyectado en las pantallas.
 
 ## DAO
 
@@ -14,7 +14,7 @@
 
 **¿Por qué usarlo?** Permite probar las reglas de persistencia, reducir SQL duplicado y mantener consultas parametrizadas. Un DAO no debe concatenar valores de usuario dentro de SQL; debe usar parámetros como `whereArgs`.
 
-**Estado actual:** no hay DAO implementado.
+**Estado actual:** `ActivityRecordDao` encapsula inserción, consulta por ID, historial ordenado, conteos, marcado de sincronización y borrado. Los filtros por ID usan `whereArgs`; los valores de inserción se envían mediante el binding de `sqflite`.
 
 ## Sqflite
 
@@ -24,7 +24,7 @@
 
 **¿Cómo se comprobaría?** Insertar un registro, cerrar/reiniciar la app, volver a consultar y verificar que el registro permanece. Un hot restart no debe borrar el archivo de base de datos.
 
-**Estado actual:** `sqflite` y SQLite no están declarados ni implementados.
+**Estado actual:** `sqflite` está declarado; `AppDatabase` crea un archivo local con esquema v1 y tabla de actividades. La prueba cierra y vuelve a abrir el archivo y confirma que los registros permanecen. No se ha probado aún un hot restart en un dispositivo.
 
 ## JWT y Bearer
 
@@ -78,7 +78,7 @@
 
 **¿Qué significa?** La app lee y escribe primero en una fuente local fiable; la interfaz puede funcionar sin red y los cambios pendientes se sincronizan cuando hay conectividad. Debe definirse cómo se resuelven errores, reintentos y conflictos.
 
-**Estado actual:** no hay base local ni sincronización. Los elementos del catálogo son constantes de código, no registros persistidos.
+**Estado actual:** `ActivityRecordRepositoryImpl` guarda localmente y fuerza los registros nuevos a estado pendiente; el DAO expone conteos e historial. Aún no hay fuente remota, cola de sincronización, conflictos ni UI que consuma esos registros. Los elementos del catálogo siguen siendo constantes de código.
 
 ## Preguntas probables del profesor
 
@@ -92,7 +92,11 @@ Con consultas parametrizadas y `whereArgs`, validación de entradas y evitando c
 
 ### ¿Cómo demuestran persistencia tras hot restart?
 
-Con una prueba de integración que inserta mediante el DAO, reinicia el proceso de la app y consulta el mismo registro desde SQLite. El restart no debe recrear la base con borrado ni reemplazarla por datos en memoria.
+La prueba actual inserta mediante el DAO, cierra `AppDatabase`, abre otra instancia sobre el mismo archivo y consulta el registro. Eso valida persistencia del archivo; falta una prueba de integración en dispositivo que haga hot restart del proceso Flutter.
+
+### ¿Cómo evitan SQL Injection en esta capa?
+
+Las operaciones por ID usan `whereArgs`; `insert` pasa un mapa de valores a `sqflite`. La prueba guarda texto que parece una sentencia destructiva y confirma que se almacena como dato y que la tabla sigue disponible.
 
 ### ¿Cómo manejan un fallo de API?
 

@@ -11,20 +11,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:actividad_sensores_multimedia/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  testWidgets('catalog shows products and the sensor entry point', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const MyApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Productos destacados'), findsOneWidget);
+    expect(find.text('Auriculares Bluetooth'), findsOneWidget);
+    expect(find.byTooltip('Monitor de sensores'), findsOneWidget);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  testWidgets('sensor entry point opens the monitor screen', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.tap(find.byTooltip('Monitor de sensores'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -500));
+    await tester.pumpAndSettle();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Monitor de Sensores'), findsOneWidget);
+    expect(find.text('Probar audio manualmente'), findsOneWidget);
   });
 }
