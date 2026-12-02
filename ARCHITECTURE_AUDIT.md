@@ -51,7 +51,7 @@ Status meanings:
 | Static analysis | COMPLETO | `dart analyze lib test` and standard `flutter analyze` passed with no issues. |
 | Android release build | COMPLETO (unsigned local build) | Release compiles without using the debug key; with no local signing properties, the resulting APK is unsigned. |
 | Android release signing | PARCIAL | Release builds use a private `android/key.properties` keystore when configured; without it, artifacts are unsigned. Incomplete properties fail explicitly (verified with dummy values); no production keystore has been supplied or tested. |
-| Secret scan | PARCIAL | A targeted scan of the current worktree found no matches for common API-key/token/private-key patterns. This is not a full historical Git scan or a guarantee of no secrets. |
+| Secret scan | PARCIAL | No configured provider-token, private-key, or credential-assignment patterns matched across 183 reachable text blobs in local Git refs. The heuristic and file-extension scope cannot prove that no secrets exist. |
 | Official practice compliance | PARCIAL / UNVERIFIED | The official rubric was not present in the repository; the README now documents the current demo scope and outstanding rubric/API dependencies. |
 
 ## Architecture and implementation findings
@@ -81,7 +81,7 @@ Status meanings:
 | `flutter analyze` | Passed: no issues found. |
 | `flutter test` | Passed after local type-reporting coverage: 22 tests (14 unit, 8 widget), including pending-reminder policy and compact catalog/sensor/report/form viewports. |
 | `flutter build apk --release` | Passed at 50.1 MB without `android/key.properties`; `apksigner` confirmed the artifact is unsigned and does not verify for installation/distribution. |
-| Secret-pattern scan | No matches in the scanned current worktree; full commit history was not certified. |
+| Secret-pattern scan | No matches in 183 reachable text blobs across local refs; heuristic and selected-text-file scan only. |
 
 ## Prioritized closure plan
 
@@ -117,4 +117,4 @@ Status meanings:
 - Real API sync/login/refresh remain open; background reminders are local-only and system-scheduled, not API synchronization.
 - No production keystore is available; unsigned builds are intentional until private signing properties are configured.
 - Android release builds pass with a Flutter warning that `workmanager_android` still applies the Kotlin Gradle Plugin; future Flutter versions may require a plugin update.
-- Secret scan covered current checked-out files using targeted patterns, not every historical commit or external secret-scanning service.
+- Secret scan covered reachable text blobs matching selected file extensions and common credential patterns; it was not an external scanner and cannot certify that all secret formats or unreachable objects are clear.
