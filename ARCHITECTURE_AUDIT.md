@@ -80,7 +80,7 @@ Status meanings:
 | `dart analyze lib test` | Passed: no issues found. |
 | `flutter analyze` | Passed: no issues found. |
 | `flutter test` | Passed after form responsiveness coverage: 21 tests (13 unit, 8 widget), including pending-reminder policy and compact catalog/sensor/report/form viewports. |
-| `flutter build apk --release` | Passed at 50.0 MB without `android/key.properties`; `apksigner` confirmed the artifact is unsigned and does not verify for installation/distribution. |
+| `flutter build apk --release` | Passed at 50.1 MB without `android/key.properties`; `apksigner` confirmed the artifact is unsigned and does not verify for installation/distribution. |
 | Secret-pattern scan | No matches in the scanned current worktree; full commit history was not certified. |
 
 ## Prioritized closure plan

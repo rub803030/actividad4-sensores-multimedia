@@ -26,7 +26,7 @@ There is no sign-in endpoint or remote record synchronization. API client behavi
 | `dart analyze lib test` | No Dart diagnostics in application/tests | No issues found | PASS |
 | `flutter analyze` | Flutter analysis completes | No issues found | PASS |
 | `flutter test` | Unit and widget tests pass | 21 tests passed (13 unit, 8 widget), including reminder policy, sensor audio error feedback, narrow-screen layouts, and the activity form with keyboard insets | PASS |
-| `flutter build apk --release` | Release variant compiles without debug signing | Built at 50.0 MB; `apksigner` confirms the APK is unsigned without local keys | PASS (UNSIGNED) |
+| `flutter build apk --release` | Release variant compiles without debug signing | Latest build succeeded at 50.1 MB; `apksigner` confirmed the APK is unsigned without local keys | PASS (UNSIGNED) |
 | Current-worktree secret-pattern scan | No obvious credential/token/private-key pattern match | No matches observed; not a full Git history scan | PARTIAL |
 
 ## Test cases
