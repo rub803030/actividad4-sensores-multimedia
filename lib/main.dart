@@ -1,83 +1,82 @@
-import 'dart:ui';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:workmanager/workmanager.dart';
 
-import 'data/dao/reporte_dao.dart';
-import 'data/services/notificaciones_service.dart';
-import 'data/services/sincronizacion_service.dart';
-import 'presentation/views/dashboard_view.dart';
-
-/// Entry point AOT de la tarea periódica en segundo plano.
-///
- /// `@pragma('vm:entry-point')` evita que el compilador Release elimine esta
- /// función de nivel superior durante la optimización.
-@pragma('vm:entry-point')
-void callbackDispatcher() {
-  Workmanager().executeTask((String task, Map<String, dynamic>? inputData) async {
-    try {
-      switch (task) {
-        case 'sincronizacionReportes':
-          final SincronizacionService servicio = SincronizacionService(
-            repositorio: ReporteDao(),
-          );
-          await servicio.sincronizarPendientes();
-          break;
-      }
-      return true;
-    } catch (error) {
-      debugPrint('Error en tarea en segundo plano: $error');
-      return false;
-    }
-  });
-}
+import 'data/background/background_task_scheduler.dart';
+import 'data/dao/activity_record_dao.dart';
+import 'data/database/app_database.dart';
+import 'data/notifications/local_notification_service.dart';
+import 'data/remote/activity_sync_service.dart';
+import 'data/remote/api_client.dart';
+import 'data/repositories/activity_record_repository_impl.dart';
+import 'data/security/access_token_store.dart';
+import 'domain/repositories/activity_record_repository.dart';
+import 'presentation/views/sensor_home_view.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await BackgroundTaskScheduler.initialize();
 
-  // Telemetría global de errores: Flutter y errores nativos del plataforma.
-  FlutterError.onError = (FlutterErrorDetails details) {
-    FlutterError.presentError(details);
-    debugPrint('Error Flutter: ${details.exceptionAsString()}');
-  };
-  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
-    debugPrint('Error de plataforma: $error\n$stack');
-    return true;
-  };
-
-  await NotificacionesService.inicializar();
-
-  await Workmanager().initialize(callbackDispatcher);
-  await Workmanager().registerPeriodicTask(
-    'sincronizacion_reportes',
-    'sincronizacionReportes',
-    frequency: const Duration(minutes: 15),
-    constraints: Constraints(networkType: NetworkType.connected),
+  final database = AppDatabase();
+  final repository = ActivityRecordRepositoryImpl(
+    ActivityRecordDao(() => database.database),
   );
-
-  runApp(const EcoTrackApp());
+  const apiBaseUrl = String.fromEnvironment('API_BASE_URL');
+  final apiUri = apiBaseUrl.isEmpty ? null : Uri.tryParse(apiBaseUrl);
+  if (apiBaseUrl.isNotEmpty && apiUri == null) {
+    throw FormatException('API_BASE_URL must be a valid absolute URL.');
+  }
+  final apiClient = apiUri == null
+      ? null
+      : ApiClient(
+          baseUri: apiUri,
+          tokenStore: SecureAccessTokenStore(),
+          allowInsecureForDevelopment: kDebugMode,
+        );
+  final activitySyncService = apiClient == null
+      ? null
+      : ActivitySyncService(repository, apiClient);
+  final notificationService = LocalNotificationService();
+  runApp(
+    MyApp(
+      activityRecordRepository: repository,
+      activitySyncService: activitySyncService,
+      requestNotificationPermission:
+          LocalNotificationService.isSupportedPlatform
+          ? notificationService.requestPermission
+          : null,
+    ),
+  );
 }
 
-class EcoTrackApp extends StatelessWidget {
-  const EcoTrackApp({super.key});
+class MyApp extends StatelessWidget {
+  const MyApp({
+    super.key,
+    required this.activityRecordRepository,
+    this.activitySyncService,
+    this.requestNotificationPermission,
+  });
+
+  final ActivityRecordRepository activityRecordRepository;
+  final ActivitySyncService? activitySyncService;
+  final Future<bool> Function()? requestNotificationPermission;
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme esquema = ColorScheme.fromSeed(
+    final colorScheme = ColorScheme.fromSeed(
       seedColor: const Color(0xFF00695C),
       brightness: Brightness.light,
     );
 
     return MaterialApp(
-      title: 'EcoTrack & RutaSegura Mobile',
+      title: 'Actividad Sensores y Multimedia',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: esquema,
+        colorScheme: colorScheme,
         scaffoldBackgroundColor: const Color(0xFFF4F7FB),
         appBarTheme: AppBarTheme(
-          backgroundColor: esquema.primary,
-          foregroundColor: esquema.onPrimary,
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onPrimary,
           centerTitle: true,
           elevation: 0,
         ),
@@ -88,11 +87,12 @@ class EcoTrackApp extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
           ),
         ),
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
-        ),
       ),
-      home: const DashboardView(),
+      home: SensorHomeView(
+        repository: activityRecordRepository,
+        activitySyncService: activitySyncService,
+        requestNotificationPermission: requestNotificationPermission,
+      ),
     );
   }
 }

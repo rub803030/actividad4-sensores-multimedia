@@ -1,170 +1,76 @@
-# EcoTrack & RutaSegura Mobile
+# Actividad de sensores y multimedia
 
-Práctica de laboratorio final — **Sistema Integral de UTM: Gestión y Monitoreo en Campo**.
-Aplicación Flutter multiplataforma construida con **Clean Architecture**, persistencia
-**Offline-First**, sensores, multimedia, notificaciones, pruebas automáticas y compilación
-Release.
+Aplicación Flutter centrada en el acelerómetro del dispositivo, la detección de
+sacudidas y las alertas de audio. También incluye registro local de actividades
+y reportes.
 
-## 1. Propósito
+> **Estado del proyecto:** esta base funcional todavía no implementa de extremo
+> a extremo la práctica "EcoTrack & RutaSegura Mobile". La rúbrica oficial no
+> está disponible; el esquema de actividades es genérico y la API local no
+> incluye autenticación ni despliegue en la nube.
 
-Registrar reportes de campo (rutas, inventario, emergencias y mantenimiento) incluso sin
-cobertura, guardarlos en SQLite y sincronizarlos con una API REST cuando Workmanager
-detecte conexión. Además, vigilar el acelerómetro para disparar una alerta de impacto
-mayor a `15.0 m/s²` con sonido local y notificación de alta prioridad.
+## Funcionalidades actuales
 
-## 2. Estructura (Clean Architecture)
+- Pantalla inicial enfocada en sensores con acceso al monitor y a los reportes.
+- Lectura del acelerómetro y detección de sacudidas; las nuevas detecciones se
+  guardan localmente como actividades pendientes.
+- Reproducción de audio para la demostración del sensor.
+- Persistencia SQLite mediante DAO y repositorio local.
+- Reportes de actividad: totales, estado de sincronización, distribución local
+  por tipo e historial; también muestra estadísticas del servidor cuando está
+  conectado.
+- API local con Express y SQLite para CRUD, sincronización idempotente y conteos
+  de actividades. La sincronización se inicia manualmente desde reportes.
+- Cliente HTTP con validación de origen; HTTP privado solo se permite en Debug.
+- Recordatorios locales para actividades pendientes y comprobaciones en segundo
+  plano sujetas a las restricciones del sistema operativo.
 
-```text
-lib/
-├── main.dart                         # Arranque, telemetría y Workmanager
-├── domain/
-│   ├── entities/
-│   │   ├── reporte_campo.dart        # Entidad inmutable + asserts + getters
-│   │   ├── tipo_reporte.dart
-│   │   └── estado_reporte.dart
-│   └── repositories/
-│       └── reporte_repository.dart   # Contrato de persistencia
-├── data/
-│   ├── database/database_helper.dart # ecotrack.db (columnas explícitas)
-│   ├── dao/reporte_dao.dart          # DAO: SQL con whereArgs
-│   └── services/
-│       ├── api_service.dart          # http + cabecera Bearer JWT
-│       ├── sincronizacion_service.dart
-│       ├── notificaciones_service.dart
-│       └── reproductor_alerta.dart
-└── presentation/
-    ├── controllers/
-    │   ├── reportes_controller.dart       # ChangeNotifier
-    │   └── alerta_ruta_controller.dart    # ChangeNotifier + stream
-    └── views/
-        ├── dashboard_view.dart        # CustomScrollView + Slivers + Wrap + GridView
-        ├── nuevo_reporte_view.dart    # Form + GlobalKey + RegExp
-        └── alerta_ruta_view.dart      # ListenableBuilder + sensor
-```
+## Arquitectura
 
-> **Regla de oro:** ningún `build()` ejecuta SQL, HTTP ni lógica de negocio. Todo pasa
-> por los controladores y se repinta con `ListenableBuilder`.
+- `lib/domain`: entidades y contratos de repositorio.
+- `lib/data`: persistencia SQLite, DAO, repositorios y utilidades de API y
+  tareas en segundo plano.
+- `lib/presentation`: inicio de sensores, monitor y reportes.
+- `backend`: API de desarrollo Node.js/Express y pruebas con SQLite.
 
-## 3. Diagrama UML (clases principales)
+La integración de plugins de sensores y audio aún se realiza desde
+presentación. Consulta [`ARCHITECTURE_AUDIT.md`](ARCHITECTURE_AUDIT.md) para el
+estado detallado, riesgos y requisitos pendientes.
 
-```mermaid
-classDiagram
-    class ReporteCampo {
-        -String _id
-        -String _codigo
-        -TipoReporte _tipo
-        -EstadoReporte _estado
-        -bool _sincronizado
-        +String codigo
-        +bool esCritico
-        +String coordenadas
-        +Map toMap()
-        +ReporteCampo fromMap()
-        +ReporteCampo copyWith()
-    }
-    class ReporteRepository {
-        <<interface>>
-        +obtenerTodos()
-        +obtenerPendientes()
-        +guardar(reporte)
-        +marcarSincronizado(id)
-    }
-    class ReporteDao {
-        +obtenerTodos()
-        +obtenerPendientes()
-        +buscarPorCodigo(codigo)
-        +sembrarSiEsNecesario()
-    }
-    class ApiService {
-        +obtenerRutas(token)
-        +enviarReporte(reporte, token)
-    }
-    class SincronizacionService {
-        +sincronizarPendientes() int
-        +verificarConexionRemota() int
-    }
-    class ReportesController {
-        +cargar()
-        +agregarReporte(reporte)
-        +aplicarFiltro(tipo)
-        +sincronizar()
-    }
-    class AlertaRutaController {
-        +umbral = 15.0
-        +iniciar()
-        +superaUmbral(x,y,z)
-        +simularAlerta()
-    }
-    ReporteRepository <|.. ReporteDao
-    ReporteDao ..> ReporteCampo
-    SincronizacionService --> ReporteRepository
-    SincronizacionService --> ApiService
-    ReportesController --> ReporteRepository
-    ReportesController --> SincronizacionService
-    AlertaRutaController --> ReproductorAlerta
-```
+## Ejecutar y validar
 
-## 4. Cobertura de los 5 módulos
+Requisitos: Flutter SDK instalado y dependencias disponibles para las
+plataformas objetivo.
 
-| Módulo del PDF | Implementación |
-| --- | --- |
-| 1. Arquitectura y GitFlow | `lib/domain`, `lib/data`, `lib/presentation/controllers|views`, `.gitignore` con `/build/`, `.dart_tool/`, `.gradle/`, `*.jks`, `key.properties` |
-| 2. UI responsiva y estado | `SliverAppBar` colapsable, `Wrap` de filtros, `SliverGrid` con `childAspectRatio` + `SliverGridDelegateWithMaxCrossAxisExtent`, `Form`/`GlobalKey` con RegExp, botón deshabilitado sin términos, `ChangeNotifier` + `notifyListeners()` + `ListenableBuilder` |
-| 3. Persistencia e API | `ecotrack.db` con DAO, columnas explícitas y `whereArgs`; `http` con `Authorization: Bearer <token>`, `jsonDecode` y `rethrow` |
-| 4. Sensores y multimedia | `sensors_plus` en `initState`, umbral `15.0 m/s²`, `audioplayers` desde `assets/audio/`, cooldown de 1.5 s, botón manual, `flutter_local_notifications` (`Importance.max`) y `workmanager` con `NetworkType.connected`. Permisos en `AndroidManifest.xml` |
-| 5. Calidad y Release | 19 pruebas (`flutter_test`, Arrange-Act-Assert), `FlutterError.onError` + `PlatformDispatcher.instance.onError`, `flutter build apk --release` |
-
-## 5. Ejecutar el proyecto
-
-### Android Studio
-1. `File > Open...` y seleccionar esta carpeta.
-2. Esperar a que Flutter descargue los paquetes (`Pub get`).
-3. Seleccionar un dispositivo/emulador y pulsar **Run** (o `Shift+F10`).
-
-### Visual Studio Code
-1. Abrir la carpeta y confiar en el workspace.
-2. Instalar las extensiones recomendadas (Dart y Flutter).
-3. `Ctrl+Shift+P → Flutter: Select Device` y pulsar `F5` (configuración `EcoTrack (debug)`).
-
-### Comandos
 ```powershell
 flutter pub get
+flutter run
 flutter analyze
 flutter test
-flutter build apk --release
 ```
 
-El binario queda en:
-`build/app/outputs/flutter-apk/app-release.apk`
+## API local
 
-## 6. Prueba rápida en el teléfono
-1. Abrir la app: el tablero siembra 3 reportes de ejemplo en SQLite.
-2. Pulsar **Nuevo reporte**, escribir un código `ET-2026`, completar los campos,
-   aceptar los términos y guardar (se crea la notificación de confirmación).
-3. Pulsar **Sincronizar** (los pendientes se envían a la API de demostración).
-4. Pulsar **Alerta en ruta** y luego **Simular impacto manualmente**: suena el aviso,
-   aparece el banner rojo y se emite una notificación de alta prioridad.
-5. Para probar el sensor real, sacudir el dispositivo con fuerza (> 15 m/s²).
-6. Cerrar la app por completo y volver a abrirla: los reportes siguen en SQLite.
+Consulta [`backend/README.md`](backend/README.md) para iniciar el servidor y
+conectar un Android por la misma Wi-Fi. La API no tiene autenticación: úsala
+solo en una red privada de confianza, nunca expuesta a Internet. Para probar
+la conexión con el teléfono, configura `API_HOST=0.0.0.0` en el servidor y
+ejecuta Flutter con `--dart-define=API_BASE_URL=http://<IP-PRIVADA-PC>:3000/api/v1`.
 
-## 7. Evidencias
-- `evidencia/flutter_test_resultado.txt` — salida de `flutter test` (19/19 en verde).
-- `evidencia/flutter_test_resultado_final.png` — captura del resultado final en verde.
-- `evidencia/flutter_test_vscode.png`, `flutter_test_resultado.png` — capturas previas.
-- `build/app/outputs/flutter-apk/app-release.apk` — binario firmado en modo Release.
+## Android Release
 
-## 8. GitFlow y enlaces
+Sin configuración local de firma, Gradle compila un artefacto **sin firmar**,
+que no debe distribuirse. Para configurar una clave privada local y generar un
+APK/AAB firmado, sigue [`RELEASE.md`](RELEASE.md). No guardes el keystore ni sus
+contraseñas en el repositorio.
 
-- Repositorio: <https://github.com/rub803030/actividad4-sensores-multimedia>
-- PR #1 (`feature/ecotrack-integracion` → `develop`): <https://github.com/rub803030/actividad4-sensores-multimedia/pull/1>
-- PR #2 (`develop` → `main`, Release 1.0): <https://github.com/rub803030/actividad4-sensores-multimedia/pull/2>
+## Pendiente para la práctica final
 
-Ramas: `main`, `develop` y `feature/*`. El trabajo se integra en `develop` mediante
-Pull Requests y posteriormente se promociona a `main`.
+- Incorporar la rúbrica oficial y añadir autenticación o despliegue seguro si
+  la práctica los requiere.
+- Validar notificaciones, sensores y persistencia en dispositivos objetivo.
+- Configurar y verificar firma privada si se requiere distribuir una versión
+  Release.
 
-```powershell
-git log --oneline --graph --all
-```
-
-> Nota: el token JWT y la API usados son de demostración. En producción deben
-> almacenarse de forma segura (por ejemplo, en `flutter_secure_storage`) y no en el código.
+Los resultados y límites de las verificaciones actuales están en
+[`QA.md`](QA.md).

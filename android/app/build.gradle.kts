@@ -1,7 +1,40 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val signingPropertiesFile = rootProject.file("key.properties")
+val signingProperties = Properties()
+if (signingPropertiesFile.exists()) {
+    signingPropertiesFile.inputStream().use(signingProperties::load)
+}
+
+val signingPropertyNames = listOf(
+    "storeFile",
+    "storePassword",
+    "keyAlias",
+    "keyPassword",
+)
+val configuredSigningPropertyCount = signingPropertyNames.count {
+    !signingProperties.getProperty(it).isNullOrBlank()
+}
+if (configuredSigningPropertyCount != 0 &&
+    configuredSigningPropertyCount != signingPropertyNames.size
+) {
+    throw GradleException(
+        "android/key.properties must define storeFile, storePassword, keyAlias, and keyPassword.",
+    )
+}
+val hasReleaseSigning = configuredSigningPropertyCount == signingPropertyNames.size
+
+if (!hasReleaseSigning) {
+    println(
+        "WARNING: Release signing is not configured; the release APK/AAB will be unsigned. " +
+            "See RELEASE.md to configure a private keystore.",
+    )
 }
 
 android {
@@ -19,6 +52,7 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.actividad_sensores_multimedia"
+        multiDexEnabled = true
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -31,13 +65,36 @@ android {
         versionName = flutter.versionName
     }
 
-    buildTypes {
-        release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(
+                    requireNotNull(signingProperties.getProperty("storeFile")),
+                )
+                storePassword = requireNotNull(
+                    signingProperties.getProperty("storePassword"),
+                )
+                keyAlias = requireNotNull(signingProperties.getProperty("keyAlias"))
+                keyPassword = requireNotNull(
+                    signingProperties.getProperty("keyPassword"),
+                )
+            }
         }
     }
+
+    buildTypes {
+        release {
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                null
+            }
+        }
+    }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 kotlin {
