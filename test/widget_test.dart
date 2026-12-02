@@ -61,6 +61,28 @@ void main() {
     expect(find.text('Probar audio manualmente'), findsOneWidget);
   });
 
+  testWidgets('reports layout remains usable on a narrow screen', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MyApp(activityRecordRepository: _FakeActivityRecordRepository()),
+    );
+    await tester.tap(find.byTooltip('Reportes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Total registros'), findsOneWidget);
+    expect(find.text('Pendientes'), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('Aún no hay registros de actividad.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('reports can save and display a local activity', (
     WidgetTester tester,
   ) async {
