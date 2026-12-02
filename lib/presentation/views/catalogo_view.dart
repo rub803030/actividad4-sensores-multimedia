@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/repositories/activity_record_repository.dart';
+import 'activity_reports_view.dart';
 import 'monitor_sensores_view.dart';
 
 class CatalogoView extends StatelessWidget {
-  const CatalogoView({super.key});
+  const CatalogoView({super.key, required this.activityRecordRepository});
+
+  final ActivityRecordRepository activityRecordRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -19,14 +23,16 @@ class CatalogoView extends StatelessWidget {
         nombre: 'Smartwatch Deportivo',
         categoria: 'Wearables',
         precio: 1499,
-        descripcion: 'Monitoreo de actividad, salud y notificaciones inteligentes.',
+        descripcion:
+            'Monitoreo de actividad, salud y notificaciones inteligentes.',
         imagen: 'assets/images/prod_watch.jpg',
       ),
       _Producto(
         nombre: 'Bocina Portátil',
         categoria: 'Audio',
         precio: 999,
-        descripcion: 'Potencia portátil con conexión inalámbrica y diseño resistente.',
+        descripcion:
+            'Potencia portátil con conexión inalámbrica y diseño resistente.',
         imagen: 'assets/images/prod_speaker.jpg',
       ),
       _Producto(
@@ -56,8 +62,18 @@ class CatalogoView extends StatelessWidget {
             icon: const Icon(Icons.sensors),
             onPressed: () {
               Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const MonitorSensoresView()),
+              );
+            },
+          ),
+          IconButton(
+            tooltip: 'Reportes',
+            icon: const Icon(Icons.assessment_outlined),
+            onPressed: () {
+              Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) => const MonitorSensoresView(),
+                  builder: (_) =>
+                      ActivityReportsView(repository: activityRecordRepository),
                 ),
               );
             },
@@ -114,9 +130,8 @@ class CatalogoView extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 'Productos destacados',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -148,9 +163,7 @@ class CatalogoView extends StatelessWidget {
                             children: [
                               Text(
                                 producto.nombre,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleMedium
+                                style: Theme.of(context).textTheme.titleMedium
                                     ?.copyWith(fontWeight: FontWeight.bold),
                               ),
                               const SizedBox(height: 4),

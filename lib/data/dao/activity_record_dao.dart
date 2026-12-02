@@ -2,16 +2,17 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../domain/entities/activity_record.dart';
 import '../../domain/entities/activity_record_stats.dart';
+import '../database/activity_record_schema.dart';
 
 class ActivityRecordDao {
-  ActivityRecordDao(this._database);
+  ActivityRecordDao(this._getDatabase);
 
-  static const String tableName = 'activity_records';
+  static const String tableName = ActivityRecordSchema.tableName;
 
-  final Future<Database> _database;
+  final Future<Database> Function() _getDatabase;
 
   Future<ActivityRecord> insert(ActivityRecord record) async {
-    final database = await _database;
+    final database = await _getDatabase();
     final id = await database.insert(tableName, record.toMap());
     return ActivityRecord(
       id: id,
@@ -23,7 +24,7 @@ class ActivityRecordDao {
   }
 
   Future<ActivityRecord?> getById(int id) async {
-    final database = await _database;
+    final database = await _getDatabase();
     final rows = await database.query(
       tableName,
       where: 'id = ?',
@@ -39,7 +40,7 @@ class ActivityRecordDao {
       throw ArgumentError.value(limit, 'limit', 'Must be greater than zero.');
     }
 
-    final database = await _database;
+    final database = await _getDatabase();
     final rows = await database.query(
       tableName,
       orderBy: 'created_at DESC, id DESC',
@@ -49,13 +50,8 @@ class ActivityRecordDao {
   }
 
   Future<ActivityRecordStats> getStats() async {
-    final database = await _database;
-    final rows = await database.rawQuery('''
-      SELECT
-        COUNT(*) AS total,
-        COALESCE(SUM(CASE WHEN is_synced = 1 THEN 1 ELSE 0 END), 0) AS synced
-      FROM activity_records
-    ''');
+    final database = await _getDatabase();
+    final rows = await database.rawQuery(ActivityRecordSchema.selectStatsV1);
     final total = rows.single['total'] as int;
     final synced = rows.single['synced'] as int;
     return ActivityRecordStats(
@@ -66,7 +62,7 @@ class ActivityRecordDao {
   }
 
   Future<int> markSynced(int id) async {
-    final database = await _database;
+    final database = await _getDatabase();
     return database.update(
       tableName,
       {'is_synced': 1},
@@ -76,7 +72,7 @@ class ActivityRecordDao {
   }
 
   Future<int> delete(int id) async {
-    final database = await _database;
+    final database = await _getDatabase();
     return database.delete(tableName, where: 'id = ?', whereArgs: [id]);
   }
 }

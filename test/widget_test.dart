@@ -5,6 +5,9 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
+import 'package:actividad_sensores_multimedia/domain/entities/activity_record.dart';
+import 'package:actividad_sensores_multimedia/domain/entities/activity_record_stats.dart';
+import 'package:actividad_sensores_multimedia/domain/repositories/activity_record_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,7 +17,9 @@ void main() {
   testWidgets('catalog shows products and the sensor entry point', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(
+      MyApp(activityRecordRepository: _FakeActivityRecordRepository()),
+    );
 
     expect(find.text('Productos destacados'), findsOneWidget);
     expect(find.text('Auriculares Bluetooth'), findsOneWidget);
@@ -24,7 +29,9 @@ void main() {
   testWidgets('sensor entry point opens the monitor screen', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(
+      MyApp(activityRecordRepository: _FakeActivityRecordRepository()),
+    );
     await tester.tap(find.byTooltip('Monitor de sensores'));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(Scrollable).last, const Offset(0, -500));
@@ -33,4 +40,92 @@ void main() {
     expect(find.text('Monitor de Sensores'), findsOneWidget);
     expect(find.text('Probar audio manualmente'), findsOneWidget);
   });
+
+  testWidgets('reports can save and display a local activity', (
+    WidgetTester tester,
+  ) async {
+    final repository = _FakeActivityRecordRepository();
+    await tester.pumpWidget(MyApp(activityRecordRepository: repository));
+    await tester.tap(find.byTooltip('Reportes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Aún no hay registros de actividad.'), findsOneWidget);
+    await tester.tap(find.text('Registrar actividad'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('activity-description')),
+      'Ruta guardada sin conexión',
+    );
+    await tester.tap(find.byKey(const Key('save-activity-button')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -400));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Ruta guardada sin conexión'), findsOneWidget);
+    expect(find.text('Total registros'), findsOneWidget);
+    expect(repository.records, hasLength(1));
+  });
+}
+
+class _FakeActivityRecordRepository implements ActivityRecordRepository {
+  final List<ActivityRecord> records = [];
+
+  @override
+  Future<ActivityRecord> add(ActivityRecord record) async {
+    final saved = ActivityRecord(
+      id: records.length + 1,
+      type: record.type,
+      description: record.description,
+      createdAt: record.createdAt,
+    );
+    records.insert(0, saved);
+    return saved;
+  }
+
+  @override
+  Future<int> delete(int id) async {
+    final oldLength = records.length;
+    records.removeWhere((record) => record.id == id);
+    return oldLength - records.length;
+  }
+
+  @override
+  Future<ActivityRecord?> getById(int id) async {
+    for (final record in records) {
+      if (record.id == id) return record;
+    }
+    return null;
+  }
+
+  @override
+  Future<List<ActivityRecord>> getHistory({int? limit}) async {
+    return limit == null
+        ? List.unmodifiable(records)
+        : records.take(limit).toList();
+  }
+
+  @override
+  Future<ActivityRecordStats> getStats() async {
+    final synced = records.where((record) => record.isSynced).length;
+    return ActivityRecordStats(
+      total: records.length,
+      synced: synced,
+      pending: records.length - synced,
+    );
+  }
+
+  @override
+  Future<int> markSynced(int id) async {
+    final index = records.indexWhere((record) => record.id == id);
+    if (index == -1) return 0;
+    final record = records[index];
+    records[index] = ActivityRecord(
+      id: record.id,
+      type: record.type,
+      description: record.description,
+      createdAt: record.createdAt,
+      isSynced: true,
+    );
+    return 1;
+  }
 }

@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-02
 **Branch:** `delov`
-**Scope:** P0 persistence implementation and existing catalog/sensor UI. The official API and rubric-specific flows remain unimplemented.
+**Scope:** P0 persistence, generic local reports, and reusable REST/JWT transport. The official API contract and rubric-specific flows remain unimplemented.
 
 ## Functional flow observed
 
@@ -13,17 +13,18 @@
 5. An axis exceeding the configured threshold displays shake feedback and attempts to play a bundled alert.
 6. The manual audio button attempts the same playback.
 7. Leaving the monitor cancels its timer and stream subscription and disposes the audio player.
+8. The report screen reads aggregate counts/history locally and can add an activity that is saved as pending.
 
-The activity repository/database can be exercised by tests, but it is not yet connected to a screen. There is no sign-in, API, report UI, notification, or background-sync flow to exercise yet.
+There is no sign-in endpoint, remote record synchronization, notification, or background worker to exercise yet. API client behavior is verified with a fake HTTP client, not a live service.
 
 ## Automated checks performed
 
 | Check | Expected | Result obtained | Status |
 |---|---|---|---|
 | `dart analyze lib test` | No Dart diagnostics in application/tests | No issues found | PASS |
-| `flutter analyze` | Flutter analysis completes | Blocked because Windows plugin symlink support is disabled | BLOCKED |
-| `flutter test` | Unit and widget tests pass | 8 tests passed (6 unit, 2 widget), including SQLite persistence, counts, SQL-looking input, and current screen navigation | PASS |
-| `flutter build apk --release` | Release APK builds | APK produced (45.1 MB); debug signing configuration remains | PASS WITH RELEASE RISK |
+| `flutter analyze` | Flutter analysis completes | No issues found | PASS |
+| `flutter test` | Unit and widget tests pass | 14 tests passed (11 unit, 3 widget), including SQLite persistence, SQL-looking input, Bearer/JSON/network errors, and local report entry | PASS |
+| `flutter build apk --release` | Release APK builds | APK produced (49.5 MB); debug signing configuration remains | PASS WITH RELEASE RISK |
 | Current-worktree secret-pattern scan | No obvious credential/token/private-key pattern match | No matches observed; not a full Git history scan | PARTIAL |
 
 ## Test cases
@@ -38,15 +39,15 @@ The activity repository/database can be exercised by tests, but it is not yet co
 | QA-06 | Manually play alert | Bundled audio plays | Code path and asset exist; not runtime-tested. Playback errors are currently swallowed. |
 | QA-07 | Leave sensor screen | Timer, subscription, and player are released | Cleanup is implemented in `dispose`; no lifecycle widget test exists. |
 | QA-08 | Reopen database with saved record | Saved record remains available | Passed in a file-backed SQLite test after closing and reopening `AppDatabase`; an on-device hot restart was not run. |
-| QA-09 | API sync and JWT authorization | Request carries Bearer token and handles failures | Not applicable: no app API client/auth flow exists. |
-| QA-10 | Report aggregate counts | Totals, synced/pending counts, history, and statistics are accurate | DAO aggregate total/synced/pending counts passed; no report screen or end-user history UI exists yet. |
-| QA-11 | Widget tests | Tests validate current app behavior | Two widget tests pass for catalog rendering and navigation to the sensor screen. |
+| QA-09 | API client and JWT transport | HTTPS request carries Bearer token, decodes JSON, and surfaces HTTP/JSON failures | Passed against fake HTTP responses; secure storage adapter is implemented, but no live login or API endpoint is configured. |
+| QA-10 | Report aggregate counts | Totals, synced/pending counts, history, and statistics are accurate | DAO tests and report widget using an in-memory fake pass; no remote synchronization is connected. |
+| QA-11 | Widget tests | Tests validate current app behavior | Three widget tests pass for catalog, sensor navigation, and report activity entry/history. |
 | QA-12 | Android release build | APK can be assembled | Passed; production signing is not configured. |
 
 ## Minimum test suite still required
 
-- **Current count:** six unit tests and two widget tests pass.
-- **Still needed:** API/auth error tests, report-screen tests, and migration tests when a schema upgrade is introduced.
+- **Current count:** eleven unit tests and three widget tests pass.
+- **Still needed:** live API/auth integration tests, secure-storage platform tests, and migration tests when a schema upgrade is introduced.
 - Add device-level sensor/audio, process-restart, and sync conflict/retry checks when those flows are wired.
 
 No expected/obtained result is marked as a successful device test unless it was actually run. Sensor/audio checks above are source-inspection results, not hardware QA.

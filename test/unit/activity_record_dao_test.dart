@@ -20,7 +20,7 @@ void main() {
       factory: databaseFactoryFfi,
       path: join(tempDirectory.path, 'test.db'),
     );
-    dao = ActivityRecordDao(appDatabase.database);
+    dao = ActivityRecordDao(() => appDatabase.database);
   });
 
   tearDown(() async {
@@ -72,7 +72,7 @@ void main() {
       factory: databaseFactoryFfi,
       path: join(tempDirectory.path, 'test.db'),
     );
-    dao = ActivityRecordDao(appDatabase.database);
+    dao = ActivityRecordDao(() => appDatabase.database);
 
     final restored = await dao.getById(inserted.id!);
     expect(restored?.description, 'Record retained');

@@ -1,6 +1,6 @@
 # Defensa oral — EcoTrack & RutaSegura Mobile
 
-> **Estado actual:** el catálogo y la demostración de acelerómetro/audio siguen siendo las pantallas de la app. Ya existe una capa de dominio/datos y persistencia SQLite para una entidad genérica de actividad, pero aún no está conectada a la UI ni a sincronización remota. API/JWT, reportes visuales y tareas en segundo plano siguen pendientes. Contrastar la guía con la rúbrica oficial cuando esté disponible.
+> **Estado actual:** la app conserva el catálogo y la demostración de acelerómetro/audio. La entidad genérica de actividad ya se persiste en SQLite y el reporte local permite registrar actividades y consultar totales/historial. Existe transporte HTTPS reusable con almacenamiento seguro del token y cabecera Bearer, pero no login, endpoint ni sincronización reales. Workmanager sigue pendiente. Contrastar la guía con la rúbrica oficial cuando esté disponible.
 
 ## Clean Architecture
 
@@ -14,7 +14,7 @@
 
 **¿Por qué usarlo?** Permite probar las reglas de persistencia, reducir SQL duplicado y mantener consultas parametrizadas. Un DAO no debe concatenar valores de usuario dentro de SQL; debe usar parámetros como `whereArgs`.
 
-**Estado actual:** `ActivityRecordDao` encapsula inserción, consulta por ID, historial ordenado, conteos, marcado de sincronización y borrado. Los filtros por ID usan `whereArgs`; los valores de inserción se envían mediante el binding de `sqflite`.
+**Estado actual:** `ActivityRecordDao` encapsula inserción, consulta por ID, historial ordenado, conteos, marcado de sincronización y borrado. Los filtros por ID usan `whereArgs`; los valores de inserción se envían mediante el binding de `sqflite`. La pantalla de reportes depende del contrato del repositorio, no del DAO.
 
 ## Sqflite
 
@@ -34,7 +34,7 @@
 
 **Buenas prácticas:** no hardcodear tokens, guardarlos con almacenamiento seguro apropiado, respetar expiración/renovación y evitar registrarlos en logs.
 
-**Estado actual:** no hay autenticación, JWT ni cliente REST en el código inspeccionado.
+**Estado actual:** `ApiClient` restringe el transporte a HTTPS, añade el token almacenado como `Authorization: Bearer`, decodifica JSON y convierte fallos HTTP/red/timeout/JSON en `ApiException`. `SecureAccessTokenStore` usa `flutter_secure_storage`. No hay endpoint, flujo de login, expiración ni refresh configurados porque falta el contrato del servidor.
 
 ## ChangeNotifier
 
@@ -78,7 +78,7 @@
 
 **¿Qué significa?** La app lee y escribe primero en una fuente local fiable; la interfaz puede funcionar sin red y los cambios pendientes se sincronizan cuando hay conectividad. Debe definirse cómo se resuelven errores, reintentos y conflictos.
 
-**Estado actual:** `ActivityRecordRepositoryImpl` guarda localmente y fuerza los registros nuevos a estado pendiente; el DAO expone conteos e historial. Aún no hay fuente remota, cola de sincronización, conflictos ni UI que consuma esos registros. Los elementos del catálogo siguen siendo constantes de código.
+**Estado actual:** `ActivityRecordRepositoryImpl` guarda localmente y fuerza los registros nuevos a estado pendiente; la pantalla de reportes crea y muestra esos registros y sus conteos. Aún no hay fuente remota, worker de sincronización ni resolución de conflictos. Los elementos del catálogo siguen siendo constantes de código.
 
 ## Preguntas probables del profesor
 
@@ -101,6 +101,10 @@ Las operaciones por ID usan `whereArgs`; `insert` pasa un mapa de valores a `sqf
 ### ¿Cómo manejan un fallo de API?
 
 La fuente remota traduce fallos de transporte/HTTP/decodificación a errores explícitos; el repositorio conserva los cambios locales si corresponde, y el estado de presentación ofrece reintento sin ocultar el error. La política exacta depende de la API y la rúbrica.
+
+### ¿Qué información muestran los reportes actuales?
+
+El reporte consulta el repositorio local para mostrar total, sincronizados, pendientes, porcentaje de sincronización e historial reciente. Los registros nuevos nacen pendientes; el contador sincronizado solo cambiará cuando una sincronización real marque registros como sincronizados.
 
 ### ¿Qué diferencia hay entre el sensor y una tarea Workmanager?
 

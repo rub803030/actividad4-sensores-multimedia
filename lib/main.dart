@@ -1,13 +1,23 @@
 import 'package:flutter/material.dart';
 
+import 'data/dao/activity_record_dao.dart';
+import 'data/database/app_database.dart';
+import 'data/repositories/activity_record_repository_impl.dart';
+import 'domain/repositories/activity_record_repository.dart';
 import 'presentation/views/catalogo_view.dart';
 
 void main() {
-  runApp(const MyApp());
+  final database = AppDatabase();
+  final repository = ActivityRecordRepositoryImpl(
+    ActivityRecordDao(() => database.database),
+  );
+  runApp(MyApp(activityRecordRepository: repository));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, required this.activityRecordRepository});
+
+  final ActivityRecordRepository activityRecordRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -37,8 +47,7 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const CatalogoView(),
+      home: CatalogoView(activityRecordRepository: activityRecordRepository),
     );
   }
 }
-

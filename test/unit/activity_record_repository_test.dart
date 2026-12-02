@@ -24,7 +24,7 @@ void main() {
       path: join(tempDirectory.path, 'test.db'),
     );
     repository = ActivityRecordRepositoryImpl(
-      ActivityRecordDao(appDatabase.database),
+      ActivityRecordDao(() => appDatabase.database),
     );
   });
 

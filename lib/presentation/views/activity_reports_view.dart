@@ -1,0 +1,443 @@
+import 'package:flutter/material.dart';
+
+import '../../domain/entities/activity_record.dart';
+import '../../domain/entities/activity_record_stats.dart';
+import '../../domain/repositories/activity_record_repository.dart';
+
+class ActivityReportsView extends StatefulWidget {
+  const ActivityReportsView({super.key, required this.repository});
+
+  final ActivityRecordRepository repository;
+
+  @override
+  State<ActivityReportsView> createState() => _ActivityReportsViewState();
+}
+
+class _ActivityReportsViewState extends State<ActivityReportsView> {
+  late Future<_ReportSnapshot> _reportFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _reportFuture = _loadReport();
+  }
+
+  Future<_ReportSnapshot> _loadReport() async {
+    final stats = await widget.repository.getStats();
+    final history = await widget.repository.getHistory(limit: 20);
+    return _ReportSnapshot(stats: stats, history: history);
+  }
+
+  void _reload() {
+    setState(() {
+      _reportFuture = _loadReport();
+    });
+  }
+
+  Future<void> _registerActivity() async {
+    final record = await showDialog<ActivityRecord>(
+      context: context,
+      builder: (_) => const _ActivityFormDialog(),
+    );
+    if (record == null || !mounted) return;
+
+    try {
+      await widget.repository.add(record);
+      if (!mounted) return;
+      _reload();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Actividad guardada localmente.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No se pudo guardar la actividad: $error')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Reportes de actividad'),
+        actions: [
+          IconButton(
+            tooltip: 'Actualizar reportes',
+            onPressed: _reload,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _registerActivity,
+        icon: const Icon(Icons.add),
+        label: const Text('Registrar actividad'),
+      ),
+      body: FutureBuilder<_ReportSnapshot>(
+        future: _reportFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return _ReportError(error: snapshot.error!, onRetry: _reload);
+          }
+          final report = snapshot.data;
+          if (report == null) {
+            return _ReportError(
+              error: StateError('The report returned no data.'),
+              onRetry: _reload,
+            );
+          }
+          return _ReportContent(report: report);
+        },
+      ),
+    );
+  }
+}
+
+class _ReportContent extends StatelessWidget {
+  const _ReportContent({required this.report});
+
+  final _ReportSnapshot report;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final syncedRatio = report.stats.total == 0
+        ? 0.0
+        : report.stats.synced / report.stats.total;
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          children: [
+            Text(
+              'Resumen general',
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                _MetricCard(
+                  label: 'Total registros',
+                  value: report.stats.total,
+                  icon: Icons.receipt_long_outlined,
+                  color: scheme.primaryContainer,
+                  foreground: scheme.onPrimaryContainer,
+                ),
+                _MetricCard(
+                  label: 'Sincronizados',
+                  value: report.stats.synced,
+                  icon: Icons.cloud_done_outlined,
+                  color: scheme.tertiaryContainer,
+                  foreground: scheme.onTertiaryContainer,
+                ),
+                _MetricCard(
+                  label: 'Pendientes',
+                  value: report.stats.pending,
+                  icon: Icons.cloud_upload_outlined,
+                  color: scheme.secondaryContainer,
+                  foreground: scheme.onSecondaryContainer,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Estado de sincronización',
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 12),
+                    LinearProgressIndicator(
+                      value: syncedRatio,
+                      minHeight: 8,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${(syncedRatio * 100).round()}% sincronizado',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Historial reciente',
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            if (report.history.isEmpty)
+              const _EmptyHistory()
+            else
+              ...report.history.map((record) => _HistoryCard(record: record)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MetricCard extends StatelessWidget {
+  const _MetricCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+    required this.foreground,
+  });
+
+  final String label;
+  final int value;
+  final IconData icon;
+  final Color color;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 160,
+      child: Card(
+        color: color,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, color: foreground),
+              const SizedBox(height: 12),
+              Text(
+                '$value',
+                style: Theme.of(context).textTheme.headlineMedium
+                    ?.copyWith(color: foreground, fontWeight: FontWeight.bold),
+              ),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: foreground),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HistoryCard extends StatelessWidget {
+  const _HistoryCard({required this.record});
+
+  final ActivityRecord record;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final localTime = record.createdAt.toLocal();
+    final timestamp =
+        '${localTime.day.toString().padLeft(2, '0')}/'
+        '${localTime.month.toString().padLeft(2, '0')}/'
+        '${localTime.year} '
+        '${localTime.hour.toString().padLeft(2, '0')}:'
+        '${localTime.minute.toString().padLeft(2, '0')}';
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: scheme.primaryContainer,
+          child: Icon(Icons.event_note_outlined, color: scheme.primary),
+        ),
+        title: Text(record.type),
+        subtitle: Text('${record.description}\n$timestamp'),
+        isThreeLine: true,
+        trailing: Icon(
+          record.isSynced ? Icons.cloud_done : Icons.cloud_upload_outlined,
+          color: record.isSynced ? scheme.tertiary : scheme.secondary,
+          semanticLabel: record.isSynced
+              ? 'Sincronizado'
+              : 'Pendiente de sincronizar',
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyHistory extends StatelessWidget {
+  const _EmptyHistory();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            Icon(Icons.inbox_outlined, size: 44, color: scheme.primary),
+            const SizedBox(height: 10),
+            Text(
+              'Aún no hay registros de actividad.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Los registros se guardan en este dispositivo.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReportError extends StatelessWidget {
+  const _ReportError({required this.error, required this.onRetry});
+
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Card(
+          color: scheme.errorContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.error_outline, color: scheme.onErrorContainer),
+                const SizedBox(height: 8),
+                Text(
+                  'No se pudieron cargar los reportes: $error',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: scheme.onErrorContainer),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.tonal(
+                  onPressed: onRetry,
+                  child: const Text('Reintentar'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ActivityFormDialog extends StatefulWidget {
+  const _ActivityFormDialog();
+
+  @override
+  State<_ActivityFormDialog> createState() => _ActivityFormDialogState();
+}
+
+class _ActivityFormDialogState extends State<_ActivityFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _descriptionController = TextEditingController();
+  String _type = 'Eco';
+
+  @override
+  void dispose() {
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.of(context).pop(
+      ActivityRecord(
+        type: _type,
+        description: _descriptionController.text.trim(),
+        createdAt: DateTime.now(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Registrar actividad'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<String>(
+              initialValue: _type,
+              decoration: const InputDecoration(labelText: 'Tipo'),
+              items: const [
+                DropdownMenuItem(value: 'Eco', child: Text('Eco')),
+                DropdownMenuItem(value: 'Ruta', child: Text('Ruta')),
+                DropdownMenuItem(value: 'Sensor', child: Text('Sensor')),
+                DropdownMenuItem(value: 'Otro', child: Text('Otro')),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => _type = value);
+              },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              key: const Key('activity-description'),
+              controller: _descriptionController,
+              maxLength: 180,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Descripción',
+                alignLabelWithHint: true,
+                border: OutlineInputBorder(),
+              ),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Escribe una descripción.';
+                }
+                return null;
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          key: const Key('save-activity-button'),
+          onPressed: _save,
+          child: const Text('Guardar'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReportSnapshot {
+  const _ReportSnapshot({required this.stats, required this.history});
+
+  final ActivityRecordStats stats;
+  final List<ActivityRecord> history;
+}

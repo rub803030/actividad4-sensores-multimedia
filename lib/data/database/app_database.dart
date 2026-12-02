@@ -1,6 +1,8 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
+import 'activity_record_schema.dart';
+
 class AppDatabase {
   AppDatabase({DatabaseFactory? factory, String? path})
     : _factory = factory ?? databaseFactory,
@@ -14,7 +16,25 @@ class AppDatabase {
   Future<Database>? _databaseFuture;
 
   Future<Database> get database {
-    return _databaseFuture ??= _openDatabase();
+    final existingDatabase = _databaseFuture;
+    if (existingDatabase != null) {
+      return _resolveDatabase(existingDatabase);
+    }
+
+    final openingDatabase = _openDatabase();
+    _databaseFuture = openingDatabase;
+    return _resolveDatabase(openingDatabase);
+  }
+
+  Future<Database> _resolveDatabase(Future<Database> openingDatabase) async {
+    try {
+      return await openingDatabase;
+    } catch (_) {
+      if (identical(_databaseFuture, openingDatabase)) {
+        _databaseFuture = null;
+      }
+      rethrow;
+    }
   }
 
   Future<Database> _openDatabase() async {
@@ -52,20 +72,8 @@ class AppDatabase {
   }
 
   Future<void> _createVersionOne(Database database) async {
-    await database.execute('''
-      CREATE TABLE activity_records (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        type TEXT NOT NULL,
-        description TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        is_synced INTEGER NOT NULL DEFAULT 0
-          CHECK (is_synced IN (0, 1))
-      )
-    ''');
-    await database.execute('''
-      CREATE INDEX activity_records_created_at_idx
-      ON activity_records (created_at DESC, id DESC)
-    ''');
+    await database.execute(ActivityRecordSchema.createTableV1);
+    await database.execute(ActivityRecordSchema.createIndexV1);
   }
 
   Future<void> close() async {
