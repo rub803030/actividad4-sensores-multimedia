@@ -1,8 +1,8 @@
 # Actividad de sensores y multimedia
 
-Aplicación Flutter que combina un catálogo de productos con una demostración
-de sensores y audio. También incluye un flujo genérico de registro de
-actividades, persistencia local y reportes.
+Aplicación Flutter centrada en el acelerómetro del dispositivo, la detección de
+sacudidas y las alertas de audio. También incluye registro local de actividades
+y reportes.
 
 > **Estado del proyecto:** esta base funcional todavía no implementa de extremo
 > a extremo la práctica "EcoTrack & RutaSegura Mobile". La rúbrica oficial y el
@@ -11,7 +11,7 @@ actividades, persistencia local y reportes.
 
 ## Funcionalidades actuales
 
-- Catálogo responsive y acceso al monitor de sensores.
+- Pantalla inicial enfocada en sensores con acceso al monitor y a los reportes.
 - Lectura del acelerómetro y detección de sacudidas; las nuevas detecciones se
   guardan localmente como actividades pendientes.
 - Reproducción de audio para la demostración del sensor.
@@ -28,7 +28,7 @@ actividades, persistencia local y reportes.
 - `lib/domain`: entidades y contratos de repositorio.
 - `lib/data`: persistencia SQLite, DAO, repositorios y utilidades de API y
   tareas en segundo plano.
-- `lib/presentation`: vistas del catálogo, sensores y reportes.
+- `lib/presentation`: inicio de sensores, monitor y reportes.
 
 La integración de plugins de sensores y audio aún se realiza desde
 presentación. Consulta [`ARCHITECTURE_AUDIT.md`](ARCHITECTURE_AUDIT.md) para el

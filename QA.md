@@ -6,9 +6,9 @@
 
 ## Functional flow observed
 
-1. App launches into a static product catalog.
-2. Catalog images and product cards render from bundled assets.
-3. The sensor icon opens the sensor monitor.
+1. App launches into a sensor-focused home screen.
+2. The home screen describes accelerometer, shake-alert, and local-record features.
+3. The monitor button opens the live sensor monitor; report actions open local reports.
 4. The monitor subscribes to accelerometer events and renders X/Y/Z readings.
 5. An axis exceeding the configured threshold displays shake feedback and attempts to play a bundled alert.
 6. The manual audio button attempts the same playback and reports playback failures in the UI.
@@ -33,8 +33,8 @@ There is no sign-in endpoint or remote record synchronization. API client behavi
 
 | ID | Case | Expected result | Result obtained |
 |---|---|---|---|
-| QA-01 | Launch app | Catalog is the home screen | Not separately exercised on a device; inferred from `MyApp.home`. |
-| QA-02 | Open sensor monitor | Monitor route appears | Not device-tested in this audit. |
+| QA-01 | Launch app | Sensor home is the initial screen | Passed in the Android 16 widget run; the home screen rendered on the connected device. |
+| QA-02 | Open sensor monitor | Monitor route appears | Passed in the Android 16 widget run; the home action opened the monitor. |
 | QA-03 | Read accelerometer values | X/Y/Z update from stream events | Code path exists; requires device/emulator execution to verify runtime behavior. |
 | QA-04 | Sensor stream reports an error | Error state is shown without a crash | Error callback exists; not runtime-tested. |
 | QA-05 | Trigger shake threshold | Warning indicator appears and alert playback is attempted | Code path exists; not sensor/audio hardware-tested. |
@@ -43,12 +43,12 @@ There is no sign-in endpoint or remote record synchronization. API client behavi
 | QA-08 | Reopen database with saved record | Saved record remains available | Passed in a file-backed SQLite test after closing and reopening `AppDatabase`; an on-device hot restart was not run. |
 | QA-09 | API client and JWT transport | HTTPS request carries Bearer token, decodes JSON, and surfaces HTTP/JSON failures | Passed against fake HTTP responses; secure storage adapter is implemented, but no live login or API endpoint is configured. |
 | QA-10 | Report aggregate counts | Totals, synced/pending counts, type distribution, history, and statistics are accurate | DAO and repository tests verify local counts by type; report chart renders from the local repository fake; no remote synchronization is connected. |
-| QA-11 | Widget tests | Tests validate current app behavior | Eight widget tests pass for product details, 320 px catalog/sensor/report responsiveness, form keyboard handling, audio error feedback, and report activity entry/history. |
+| QA-11 | Widget tests | Tests validate current app behavior | Eight widget tests pass on the host and connected Android 16 device for the sensor home and navigation, 320 px sensor/report responsiveness, form keyboard handling, audio error feedback, and report activity entry/history. |
 | QA-12 | Android release signing | Release uses a configured private keystore, or is explicitly unsigned if none is configured | Build passed unsigned; `apksigner` confirmed the artifact has no signature. A local test with dummy, incomplete properties failed with the expected explicit error. Signed-artifact verification awaits a private keystore. |
 | QA-13 | Shake event persistence | A newly detected shake is added as a pending Sensor activity | Wired to the local repository; requires hardware/emulator sensor test. |
 | QA-14 | Pending reminder policy | A reminder is shown only when the local pending count is greater than zero | Unit tests added for positive and zero counts; OS notification delivery is not device-tested. |
 | QA-15 | Background scheduling | Android registers a 12-hour interval; iOS registers a system-managed `BGAppRefreshTask` | Registration code and platform configuration added; OS scheduling has not been observed on devices. |
-| QA-16 | Narrow catalog viewport | Product cards and metadata remain within a 320 px screen | Widget test passed; manual device/accessibility-text-scale testing remains open. |
+| QA-16 | Narrow sensor-home viewport | Sensor information and navigation remain usable at 320 px width | Widget test passed on host and connected Android; manual accessibility-text-scale testing remains open. |
 
 ## Minimum test suite still required
 

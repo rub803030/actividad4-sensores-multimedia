@@ -1,6 +1,6 @@
 # Defensa oral — EcoTrack & RutaSegura Mobile
 
-> **Estado actual:** la app conserva el catálogo y la demostración de acelerómetro/audio. La entidad genérica de actividad se persiste en SQLite; reportes y sacudidas usan el repositorio local. Workmanager revisa periódicamente actividades pendientes y puede mostrar una notificación en Android/iOS, sujeto a permisos y políticas del sistema. Existe transporte HTTPS reusable con almacenamiento seguro del token y cabecera Bearer, pero no login, endpoint ni sincronización reales. Contrastar la guía con la rúbrica oficial cuando esté disponible.
+> **Estado actual:** la pantalla inicial presenta las funciones del acelerómetro y permite abrir el monitor en tiempo real o los reportes locales. La entidad genérica de actividad se persiste en SQLite; reportes y sacudidas usan el repositorio local. Workmanager revisa periódicamente actividades pendientes y puede mostrar una notificación en Android/iOS, sujeto a permisos y políticas del sistema. Existe transporte HTTPS reusable con almacenamiento seguro del token y cabecera Bearer, pero no login, endpoint ni sincronización reales. Contrastar la guía con la rúbrica oficial cuando esté disponible.
 
 ## Clean Architecture
 
@@ -78,7 +78,7 @@
 
 **¿Qué significa?** La app lee y escribe primero en una fuente local fiable; la interfaz puede funcionar sin red y los cambios pendientes se sincronizan cuando hay conectividad. Debe definirse cómo se resuelven errores, reintentos y conflictos.
 
-**Estado actual:** `ActivityRecordRepositoryImpl` guarda localmente y fuerza los registros nuevos a estado pendiente; la pantalla de reportes crea y muestra esos registros y sus conteos. Aún no hay fuente remota, worker de sincronización ni resolución de conflictos. Los elementos del catálogo siguen siendo constantes de código.
+**Estado actual:** `ActivityRecordRepositoryImpl` guarda localmente y fuerza los registros nuevos a estado pendiente; la pantalla de reportes crea y muestra esos registros y sus conteos. Aún no hay fuente remota, worker de sincronización ni resolución de conflictos.
 
 ## Preguntas probables del profesor
 

@@ -16,42 +16,26 @@ import 'package:sensors_plus/sensors_plus.dart';
 import 'package:actividad_sensores_multimedia/main.dart';
 
 void main() {
-  testWidgets('catalog shows products and the sensor entry point', (
+  testWidgets('sensor home describes available sensor features', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
       MyApp(activityRecordRepository: _FakeActivityRecordRepository()),
     );
 
-    expect(find.text('Productos destacados'), findsOneWidget);
-    expect(find.text('Auriculares Bluetooth'), findsOneWidget);
-    expect(find.byTooltip('Monitor de sensores'), findsOneWidget);
-  });
-
-  testWidgets('tapping a product opens its details', (
-    WidgetTester tester,
-  ) async {
-    tester.view.physicalSize = const Size(320, 720);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(
-      MyApp(activityRecordRepository: _FakeActivityRecordRepository()),
+    expect(find.text('Explora los sensores de tu dispositivo'), findsOneWidget);
+    expect(find.text('Acelerómetro'), findsOneWidget);
+    expect(find.text('Alerta multimedia'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('open-sensor-monitor-button')),
+      200,
+      scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Auriculares Bluetooth'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.text('Categoría: Audio'), findsOneWidget);
-    expect(find.text('Precio: \$799.00'), findsOneWidget);
-
-    await tester.tap(find.text('Cerrar'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byKey(const Key('open-sensor-monitor-button')), findsOneWidget);
+    expect(find.byTooltip('Reportes'), findsOneWidget);
   });
 
-  testWidgets('catalog remains usable on a narrow screen', (
+  testWidgets('sensor home remains usable on a narrow screen', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(320, 720);
@@ -63,15 +47,16 @@ void main() {
       MyApp(activityRecordRepository: _FakeActivityRecordRepository()),
     );
     expect(tester.takeException(), isNull);
-
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -1600));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Teclado Mecánico'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('open-sensor-reports-button')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byKey(const Key('open-sensor-reports-button')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('sensor entry point opens the monitor screen', (
+  testWidgets('sensor home opens the live monitor', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(320, 720);
@@ -82,7 +67,16 @@ void main() {
     await tester.pumpWidget(
       MyApp(activityRecordRepository: _FakeActivityRecordRepository()),
     );
-    await tester.tap(find.byTooltip('Monitor de sensores'));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('open-sensor-monitor-button')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(
+      find.byKey(const Key('open-sensor-monitor-button')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-sensor-monitor-button')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.drag(find.byType(Scrollable).last, const Offset(0, -500));
@@ -91,6 +85,26 @@ void main() {
     expect(find.text('Monitor de Sensores'), findsOneWidget);
     expect(find.text('Probar audio manualmente'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('sensor home opens local reports', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MyApp(activityRecordRepository: _FakeActivityRecordRepository()),
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('open-sensor-reports-button')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(
+      find.byKey(const Key('open-sensor-reports-button')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-sensor-reports-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reportes de actividad'), findsOneWidget);
+    expect(find.text('Total registros'), findsOneWidget);
   });
 
   testWidgets('audio errors show while the accelerometer is available', (

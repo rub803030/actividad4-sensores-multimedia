@@ -6,7 +6,7 @@ import 'data/database/app_database.dart';
 import 'data/notifications/local_notification_service.dart';
 import 'data/repositories/activity_record_repository_impl.dart';
 import 'domain/repositories/activity_record_repository.dart';
-import 'presentation/views/catalogo_view.dart';
+import 'presentation/views/sensor_home_view.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -66,8 +66,8 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
-      home: CatalogoView(
-        activityRecordRepository: activityRecordRepository,
+      home: SensorHomeView(
+        repository: activityRecordRepository,
         requestNotificationPermission: requestNotificationPermission,
       ),
     );
