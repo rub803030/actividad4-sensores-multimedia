@@ -5,9 +5,14 @@ import '../../domain/entities/activity_record_stats.dart';
 import '../../domain/repositories/activity_record_repository.dart';
 
 class ActivityReportsView extends StatefulWidget {
-  const ActivityReportsView({super.key, required this.repository});
+  const ActivityReportsView({
+    super.key,
+    required this.repository,
+    this.requestNotificationPermission,
+  });
 
   final ActivityRecordRepository repository;
+  final Future<bool> Function()? requestNotificationPermission;
 
   @override
   State<ActivityReportsView> createState() => _ActivityReportsViewState();
@@ -32,6 +37,29 @@ class _ActivityReportsViewState extends State<ActivityReportsView> {
     setState(() {
       _reportFuture = _loadReport();
     });
+  }
+
+  Future<void> _enableNotifications() async {
+    final requestPermission = widget.requestNotificationPermission;
+    if (requestPermission == null) return;
+    try {
+      final granted = await requestPermission();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            granted
+                ? 'Avisos de actividades pendientes habilitados.'
+                : 'No se concedió el permiso para mostrar avisos.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No se pudo habilitar los avisos: $error')),
+      );
+    }
   }
 
   Future<void> _registerActivity() async {
@@ -62,6 +90,12 @@ class _ActivityReportsViewState extends State<ActivityReportsView> {
       appBar: AppBar(
         title: const Text('Reportes de actividad'),
         actions: [
+          if (widget.requestNotificationPermission != null)
+            IconButton(
+              tooltip: 'Activar avisos de actividades pendientes',
+              onPressed: _enableNotifications,
+              icon: const Icon(Icons.notifications_active_outlined),
+            ),
           IconButton(
             tooltip: 'Actualizar reportes',
             onPressed: _reload,

@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-02
 **Branch:** `delov`
-**Scope:** P0 persistence, generic local reports, and reusable REST/JWT transport. The official API contract and rubric-specific flows remain unimplemented.
+**Scope:** P0 persistence, generic local reports, reusable REST/JWT transport, sensor activity recording, and pending-activity reminders. The official API contract and rubric-specific flows remain unimplemented.
 
 ## Functional flow observed
 
@@ -11,11 +11,13 @@
 3. The sensor icon opens the sensor monitor.
 4. The monitor subscribes to accelerometer events and renders X/Y/Z readings.
 5. An axis exceeding the configured threshold displays shake feedback and attempts to play a bundled alert.
-6. The manual audio button attempts the same playback.
+6. The manual audio button attempts the same playback and reports playback failures in the UI.
 7. Leaving the monitor cancels its timer and stream subscription and disposes the audio player.
 8. The report screen reads aggregate counts/history locally and can add an activity that is saved as pending.
+9. A newly detected shake is saved as a pending `Sensor` activity.
+10. Android schedules a 12-hour periodic check, while iOS schedules a system-managed `BGAppRefreshTask`; either shows a local notification only when pending records exist. The report screen requests notification permission explicitly.
 
-There is no sign-in endpoint, remote record synchronization, notification, or background worker to exercise yet. API client behavior is verified with a fake HTTP client, not a live service.
+There is no sign-in endpoint or remote record synchronization. API client behavior is verified with a fake HTTP client, not a live service. Background scheduling and notification delivery still require device-level verification.
 
 ## Automated checks performed
 
@@ -23,8 +25,8 @@ There is no sign-in endpoint, remote record synchronization, notification, or ba
 |---|---|---|---|
 | `dart analyze lib test` | No Dart diagnostics in application/tests | No issues found | PASS |
 | `flutter analyze` | Flutter analysis completes | No issues found | PASS |
-| `flutter test` | Unit and widget tests pass | 14 tests passed (11 unit, 3 widget), including SQLite persistence, SQL-looking input, Bearer/JSON/network errors, and local report entry | PASS |
-| `flutter build apk --release` | Release APK builds | APK produced (49.5 MB); debug signing configuration remains | PASS WITH RELEASE RISK |
+| `flutter test` | Unit and widget tests pass | 16 tests passed (13 unit, 3 widget), including the reminder policy cases | PASS |
+| `flutter build apk --release` | Release APK builds | APK produced (50.0 MB); debug signing configuration remains | PASS WITH RELEASE RISK |
 | Current-worktree secret-pattern scan | No obvious credential/token/private-key pattern match | No matches observed; not a full Git history scan | PARTIAL |
 
 ## Test cases
@@ -36,18 +38,21 @@ There is no sign-in endpoint, remote record synchronization, notification, or ba
 | QA-03 | Read accelerometer values | X/Y/Z update from stream events | Code path exists; requires device/emulator execution to verify runtime behavior. |
 | QA-04 | Sensor stream reports an error | Error state is shown without a crash | Error callback exists; not runtime-tested. |
 | QA-05 | Trigger shake threshold | Warning indicator appears and alert playback is attempted | Code path exists; not sensor/audio hardware-tested. |
-| QA-06 | Manually play alert | Bundled audio plays | Code path and asset exist; not runtime-tested. Playback errors are currently swallowed. |
+| QA-06 | Manually play alert | Bundled audio plays or a visible error is shown | Code path and asset exist; not runtime-tested. |
 | QA-07 | Leave sensor screen | Timer, subscription, and player are released | Cleanup is implemented in `dispose`; no lifecycle widget test exists. |
 | QA-08 | Reopen database with saved record | Saved record remains available | Passed in a file-backed SQLite test after closing and reopening `AppDatabase`; an on-device hot restart was not run. |
 | QA-09 | API client and JWT transport | HTTPS request carries Bearer token, decodes JSON, and surfaces HTTP/JSON failures | Passed against fake HTTP responses; secure storage adapter is implemented, but no live login or API endpoint is configured. |
 | QA-10 | Report aggregate counts | Totals, synced/pending counts, history, and statistics are accurate | DAO tests and report widget using an in-memory fake pass; no remote synchronization is connected. |
 | QA-11 | Widget tests | Tests validate current app behavior | Three widget tests pass for catalog, sensor navigation, and report activity entry/history. |
 | QA-12 | Android release build | APK can be assembled | Passed; production signing is not configured. |
+| QA-13 | Shake event persistence | A newly detected shake is added as a pending Sensor activity | Wired to the local repository; requires hardware/emulator sensor test. |
+| QA-14 | Pending reminder policy | A reminder is shown only when the local pending count is greater than zero | Unit tests added for positive and zero counts; OS notification delivery is not device-tested. |
+| QA-15 | Background scheduling | Android registers a 12-hour interval; iOS registers a system-managed `BGAppRefreshTask` | Registration code and platform configuration added; OS scheduling has not been observed on devices. |
 
 ## Minimum test suite still required
 
-- **Current count:** eleven unit tests and three widget tests pass.
+- **Current count:** thirteen unit tests and three widget tests pass.
 - **Still needed:** live API/auth integration tests, secure-storage platform tests, and migration tests when a schema upgrade is introduced.
-- Add device-level sensor/audio, process-restart, and sync conflict/retry checks when those flows are wired.
+- Add device-level sensor/audio, notification permission/delivery, background scheduling, process-restart, and sync conflict/retry checks.
 
 No expected/obtained result is marked as a successful device test unless it was actually run. Sensor/audio checks above are source-inspection results, not hardware QA.

@@ -4,8 +4,13 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
+import '../../domain/entities/activity_record.dart';
+import '../../domain/repositories/activity_record_repository.dart';
+
 class MonitorSensoresView extends StatefulWidget {
-  const MonitorSensoresView({super.key});
+  const MonitorSensoresView({super.key, required this.repository});
+
+  final ActivityRecordRepository repository;
 
   @override
   State<MonitorSensoresView> createState() => _MonitorSensoresViewState();
@@ -24,6 +29,8 @@ class _MonitorSensoresViewState extends State<MonitorSensoresView> {
   bool _sacudidaDetectada = false;
   bool _sensorDisponible = true;
   String? _mensajeError;
+  String? _mensajeRegistroError;
+  String? _mensajeAudioError;
   DateTime _ultimaReproduccion = DateTime.fromMillisecondsSinceEpoch(0);
   Timer? _indicadorTimer;
 
@@ -37,7 +44,8 @@ class _MonitorSensoresViewState extends State<MonitorSensoresView> {
     try {
       _accelerometerSubscription = accelerometerEventStream().listen(
         (AccelerometerEvent event) {
-          final bool sacudida = event.x.abs() > _umbralSacudida ||
+          final bool sacudida =
+              event.x.abs() > _umbralSacudida ||
               event.y.abs() > _umbralSacudida ||
               event.z.abs() > _umbralSacudida;
 
@@ -78,17 +86,31 @@ class _MonitorSensoresViewState extends State<MonitorSensoresView> {
     try {
       await _audioPlayer.stop();
       await _audioPlayer.play(AssetSource('audio/alerta_sacudida.mp3'));
-    } catch (_) {
-      // Se ignoran errores de reproducción para no interrumpir la UI.
+      if (mounted) {
+        setState(() {
+          _mensajeAudioError = null;
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _mensajeAudioError =
+              'No se pudo reproducir el audio de alerta: $error';
+        });
+      }
     }
   }
 
   void _activarAlertaSacudida() {
+    final nuevaSacudida = !_sacudidaDetectada;
     _indicadorTimer?.cancel();
     if (mounted) {
       setState(() {
         _sacudidaDetectada = true;
       });
+    }
+    if (nuevaSacudida) {
+      _registrarSacudida();
     }
     _reproducirAlerta();
     _indicadorTimer = Timer(const Duration(milliseconds: 1200), () {
@@ -97,6 +119,31 @@ class _MonitorSensoresViewState extends State<MonitorSensoresView> {
         _sacudidaDetectada = false;
       });
     });
+  }
+
+  Future<void> _registrarSacudida() async {
+    try {
+      await widget.repository.add(
+        ActivityRecord(
+          type: 'Sensor',
+          description:
+              'Sacudida detectada (X=${_formatear(_x)}, '
+              'Y=${_formatear(_y)}, Z=${_formatear(_z)} m/s²).',
+          createdAt: DateTime.now(),
+        ),
+      );
+      if (mounted) {
+        setState(() {
+          _mensajeRegistroError = null;
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _mensajeRegistroError = 'No se pudo guardar la sacudida: $error';
+        });
+      }
+    }
   }
 
   Future<void> _probarAudioManual() async {
@@ -118,13 +165,12 @@ class _MonitorSensoresViewState extends State<MonitorSensoresView> {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final Color estadoColor = _sacudidaDetectada ? Colors.red : Colors.green;
-    final String estadoTexto =
-        _sacudidaDetectada ? 'Sacudida fuerte detectada' : 'Lectura estable';
+    final String estadoTexto = _sacudidaDetectada
+        ? 'Sacudida fuerte detectada'
+        : 'Lectura estable';
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Monitor de Sensores'),
-      ),
+      appBar: AppBar(title: const Text('Monitor de Sensores')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -183,7 +229,8 @@ class _MonitorSensoresViewState extends State<MonitorSensoresView> {
                     children: [
                       Text(
                         estadoTexto,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
                               color: estadoColor,
                               fontWeight: FontWeight.bold,
                             ),
@@ -212,9 +259,8 @@ class _MonitorSensoresViewState extends State<MonitorSensoresView> {
                       const SizedBox(width: 8),
                       Text(
                         'Coordenadas del acelerómetro (m/s²)',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
@@ -256,11 +302,32 @@ class _MonitorSensoresViewState extends State<MonitorSensoresView> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        _mensajeError ??
-                            'No se detectó un acelerómetro disponible en este dispositivo.',
+                        _mensajeError ?? 'No se detectó un acelerómetro disponible en este dispositivo.',
                         style: TextStyle(color: scheme.onErrorContainer),
                       ),
                     ),
+                    if (_mensajeRegistroError != null)
+                      Card(
+                        color: scheme.errorContainer,
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Text(
+                            _mensajeRegistroError!,
+                            style: TextStyle(color: scheme.onErrorContainer),
+                          ),
+                        ),
+                      ),
+                    if (_mensajeAudioError != null)
+                      Card(
+                        color: scheme.errorContainer,
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Text(
+                            _mensajeAudioError!,
+                            style: TextStyle(color: scheme.onErrorContainer),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -272,7 +339,10 @@ class _MonitorSensoresViewState extends State<MonitorSensoresView> {
             label: const Text('Probar audio manualmente'),
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 14),
-              textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              textStyle: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           const SizedBox(height: 10),
@@ -330,9 +400,8 @@ class _EjeTile extends StatelessWidget {
         Expanded(
           child: Text(
             etiqueta,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w600),
           ),
         ),
         Container(
@@ -344,9 +413,9 @@ class _EjeTile extends StatelessWidget {
           child: Text(
             valor,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  fontWeight: FontWeight.w700,
-                ),
+              fontFeatures: const [FontFeature.tabularFigures()],
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],

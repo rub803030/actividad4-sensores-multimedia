@@ -36,20 +36,20 @@ Status meanings:
 | DAO, tables, migrations | PARCIAL | DAO and schema exist; database creation/upgrade hooks are versioned, but no historical schema migration is yet required or tested. |
 | Serialization (`toMap` / `fromMap`) | COMPLETO (activity record) | Entity stores UTC ISO-8601 timestamps and integer sync state. |
 | Parameterized SQL / `whereArgs` | COMPLETO (current DAO) | ID filters use `whereArgs`; inserts use sqflite value binding; the aggregate query has fixed SQL and no external values. A malicious-looking description test remains stored as data. |
-| Persistence across restart / offline-first | PARCIAL | Local repository writes records as pending, provides history/stats, and survives closing/reopening the DB. No app UI or remote sync flow consumes it yet; mobile hot restart was not device-tested. |
+| Persistence across restart / offline-first | PARCIAL | Local repository writes records as pending, provides history/stats, and survives closing/reopening the DB. Reports and shake events consume it; mobile hot restart was not device-tested and remote sync is not configured. |
 | HTTP REST client and JSON decoding | PARCIAL | Reusable `http` client decodes JSON and handles response statuses; no backend URL, endpoint schema, or feature-specific remote data source exists. |
 | JWT and `Authorization: Bearer` | PARCIAL | Secure access-token storage and Bearer header attachment exist; login/refresh/token-issuance contract is unavailable. |
-| API error handling and `rethrow` | PARCIAL | Client surfaces HTTP, network, timeout, and malformed-JSON failures; known API errors are rethrown, but no endpoint integration is verified. Sensor errors display; audio playback failures are still swallowed. |
-| `sensors_plus` accelerometer stream | COMPLETO (demo) | `accelerometerEventStream()` updates X/Y/Z and detects threshold events. |
+| API error handling and `rethrow` | PARCIAL | Client surfaces HTTP, network, timeout, and malformed-JSON failures; known API errors are rethrown, but no endpoint integration is verified. Sensor and audio failures display in the monitor. |
+| `sensors_plus` accelerometer stream | COMPLETO (demo + local record) | `accelerometerEventStream()` updates X/Y/Z, detects threshold events, and stores each new shake indicator as a pending local activity. |
 | Sensor subscription/resource cleanup | COMPLETO (demo) | Subscription and timer are cancelled and `AudioPlayer.dispose()` is called in `dispose()`. |
-| `audioplayers` and bundled audio | COMPLETO (demo) | Dependency and `assets/audio/alerta_sacudida.mp3` are present and used. Playback errors are swallowed, so operational error reporting is incomplete. |
-| Local notifications | NO IMPLEMENTADO | No plugin or notification flow found. |
-| Workmanager/background work | NO IMPLEMENTADO | No plugin or worker registration found. |
+| `audioplayers` and bundled audio | COMPLETO (demo) | Dependency and `assets/audio/alerta_sacudida.mp3` are present and used. Playback errors are shown in the monitor. |
+| Local notifications | PARCIAL | Runtime permission can be requested on Android/iOS; a local reminder is posted only when the background check finds pending activities. OS delivery is not device-tested. |
+| Workmanager/background work | PARCIAL | Android uses a 12-hour periodic interval; iOS registers a permitted `BGAppRefreshTask` whose cadence is system-controlled. Both check local pending records only; no API sync is attempted. |
 | Reports and statistics | PARCIAL | Material 3 screen shows local totals, synced/pending counts, synchronization progress, and recent history; remote sync and rubric-specific metrics remain pending. |
-| Unit tests | PARCIAL | Eleven unit tests cover serialization, DAO persistence/counts/SQL-looking input, pending writes, Bearer/JSON, HTTP/network failures, origin restriction, and invalid JSON; no real API/auth tests yet. |
+| Unit tests | PARCIAL | Thirteen unit tests cover serialization, DAO persistence/counts/SQL-looking input, pending writes, reminder policy, Bearer/JSON, HTTP/network failures, origin restriction, and invalid JSON; no real API/auth tests yet. |
 | Widget tests | COMPLETO (minimum count) | Three passing widget tests cover catalog, sensor navigation, and registering/displaying a local activity. |
 | Static analysis | COMPLETO | `dart analyze lib test` and standard `flutter analyze` passed with no issues. |
-| Android release build | COMPLETO (build only) | `flutter build apk --release` succeeded and produced a 49.5 MB APK. The configured release signing uses the debug signing config, so this is not a production-ready release. |
+| Android release build | COMPLETO (build only) | `flutter build apk --release` succeeded and produced a 50.0 MB APK. The configured release signing uses the debug signing config, so this is not a production-ready release. |
 | Secret scan | PARCIAL | A targeted scan of the current worktree found no matches for common API-key/token/private-key patterns. This is not a full historical Git scan or a guarantee of no secrets. |
 | Official practice compliance | PARCIAL / UNVERIFIED | The official rubric was not present in the repository; the project README still says "A new Flutter project." |
 
@@ -60,7 +60,7 @@ Status meanings:
 - **App shell and theme:** `MaterialApp`, a seeded Material 3 color scheme, and shared app-bar/card styling are present.
 - **Catalog screen:** five fixed product entries with local images and a route to the sensor monitor.
 - **Sensor screen:** live accelerometer values, shake threshold feedback, audio alert, manual playback button, and cleanup of owned resources.
-- **Activity persistence slice:** generic `ActivityRecord` entity, versioned SQLite database, DAO, repository contract/implementation, local pending state, and aggregate counts. It is not yet wired to presentation or a network sync service.
+- **Activity persistence slice:** generic `ActivityRecord` entity, versioned SQLite database, DAO, repository contract/implementation, local pending state, aggregate counts, report UI, and shake-event recording. No network sync service is configured.
 - **Reports/API foundation:** report screen reads and writes through the domain repository; reusable HTTPS client decodes JSON, stores access tokens with `flutter_secure_storage`, and attaches Bearer headers. No real API endpoint is configured.
 - **Assets:** product/header images and the shake-alert MP3 are declared in `pubspec.yaml`.
 
@@ -68,8 +68,8 @@ Status meanings:
 
 - The product does not currently implement EcoTrack or RutaSegura concepts from the requested practice title.
 - Domain/data now exist only for generic activity persistence; rubric-specific EcoTrack/RutaSegura flows are still absent.
-- Report entry/history uses a deliberately generic activity shape because the official schema is unavailable. Remote sync, login/refresh, and background work remain absent.
-- The catalog's `onTap` is empty. The sensor view silently catches audio playback failures.
+- Report entry/history and shake events use a deliberately generic activity shape because the official schema is unavailable. Remote sync and login/refresh remain absent.
+- The catalog's `onTap` is empty. Sensor recording and audio playback failures now display an error state.
 - Release signing is configured to use the debug key; do not distribute the generated APK as a signed production release.
 
 ## Validation results
@@ -78,8 +78,8 @@ Status meanings:
 |---|---|
 | `dart analyze lib test` | Passed: no issues found. |
 | `flutter analyze` | Passed: no issues found. |
-| `flutter test` | Passed: 14 tests (11 unit, 3 widget). Includes persistence after DB close/reopen, SQL-looking text stored as data, Bearer/JSON/error handling, and local report entry. |
-| `flutter build apk --release` | Passed: APK built at 49.5 MB. APK signing is still debug-configured. |
+| `flutter test` | Passed after P2 changes: 16 tests (13 unit, 3 widget), including the pending-reminder policy. |
+| `flutter build apk --release` | Passed after P2 changes: APK built at 50.0 MB. APK signing is still debug-configured. |
 | Secret-pattern scan | No matches in the scanned current worktree; full commit history was not certified. |
 
 ## Prioritized closure plan
@@ -104,8 +104,8 @@ Status meanings:
 
 1. Refine Material 3 components, responsive layouts, typography, and consistent card patterns without moving business logic into UI.
 2. Add explicit loading, empty, and recoverable error states; implement the screens/forms required by the official rubric.
-3. Integrate sensor and audio flows with the application's actual records and user journeys; surface audio failures instead of silently ignoring them.
-4. Add notifications and Workmanager only for documented background-use cases, with lifecycle and permission tests.
+3. Integrate sensor shake events into the local activity history and surface audio/persistence errors; added for the generic record model.
+4. Add pending-activity notifications and a Workmanager check; Android/iOS registration and permission request are implemented, but device delivery and OS scheduling remain unverified.
 5. Replace debug release signing with managed production signing configuration and document reproducible release steps.
 
 ## Residual risks
@@ -113,6 +113,7 @@ Status meanings:
 - The official specification is unavailable, so requirement completeness cannot be certified.
 - The current app is a sensor/multimedia catalog demo rather than a visible EcoTrack/RutaSegura implementation.
 - Persistence and a generic local report flow are wired together, but still need the official record schema.
-- Real API sync/login/refresh and background work remain open; the reusable REST/Bearer transport is not endpoint integration.
+- Real API sync/login/refresh remain open; background reminders are local-only and system-scheduled, not API synchronization.
 - Release APK builds but is signed with debug configuration.
+- Android release builds pass with a Flutter warning that `workmanager_android` still applies the Kotlin Gradle Plugin; future Flutter versions may require a plugin update.
 - Secret scan covered current checked-out files using targeted patterns, not every historical commit or external secret-scanning service.

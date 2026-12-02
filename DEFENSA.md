@@ -1,12 +1,12 @@
 # Defensa oral — EcoTrack & RutaSegura Mobile
 
-> **Estado actual:** la app conserva el catálogo y la demostración de acelerómetro/audio. La entidad genérica de actividad ya se persiste en SQLite y el reporte local permite registrar actividades y consultar totales/historial. Existe transporte HTTPS reusable con almacenamiento seguro del token y cabecera Bearer, pero no login, endpoint ni sincronización reales. Workmanager sigue pendiente. Contrastar la guía con la rúbrica oficial cuando esté disponible.
+> **Estado actual:** la app conserva el catálogo y la demostración de acelerómetro/audio. La entidad genérica de actividad se persiste en SQLite; reportes y sacudidas usan el repositorio local. Workmanager revisa periódicamente actividades pendientes y puede mostrar una notificación en Android/iOS, sujeto a permisos y políticas del sistema. Existe transporte HTTPS reusable con almacenamiento seguro del token y cabecera Bearer, pero no login, endpoint ni sincronización reales. Contrastar la guía con la rúbrica oficial cuando esté disponible.
 
 ## Clean Architecture
 
 **¿Qué es?** Una forma de organizar el código para que las reglas del negocio no dependan de Flutter, SQLite, HTTP ni de widgets. El dominio define entidades, casos de uso y contratos; data implementa esos contratos con fuentes locales/remotas; presentation muestra el estado y recibe acciones del usuario.
 
-**¿Cómo se usa aquí?** La entidad y el contrato `ActivityRecordRepository` están en domain; `AppDatabase`, `ActivityRecordDao` y `ActivityRecordRepositoryImpl` están en data. Este límite está aplicado al registro genérico, pero no a todas las funciones: el monitor todavía importa directamente `sensors_plus` y `audioplayers`, y el repositorio aún no está inyectado en las pantallas.
+**¿Cómo se usa aquí?** La entidad y el contrato `ActivityRecordRepository` están en domain; `AppDatabase`, `ActivityRecordDao` y `ActivityRecordRepositoryImpl` están en data. El repositorio se inyecta en reportes y monitor para guardar acciones localmente. La pantalla de sensores todavía usa directamente `sensors_plus` y `audioplayers`, por lo que la separación no cubre todos los detalles de infraestructura.
 
 ## DAO
 
@@ -58,13 +58,13 @@
 
 **Uso adecuado:** sincronización o trabajo que debe poder reintentarse fuera de una sesión interactiva, según lo que requiera la rúbrica. No se debe prometer ejecución exacta a una hora concreta.
 
-**Estado actual:** no está declarado ni implementado.
+**Estado actual:** Android registra una tarea periódica de 12 horas; iOS registra un `BGAppRefreshTask` con cadencia decidida por el sistema. La tarea consulta SQLite y solo notifica cuando el conteo pendiente es mayor que cero; no intenta sincronizar sin un endpoint conocido. La app solicita permiso de notificaciones desde reportes; la entrega real aún requiere pruebas en dispositivo.
 
 ## Accelerometer
 
 **¿Qué es?** Un sensor que mide aceleración en los ejes X/Y/Z, normalmente incluyendo el efecto de la gravedad según el tipo de stream usado.
 
-**Implementación actual:** el monitor usa `accelerometerEventStream()`, actualiza las coordenadas y compara cada eje con un umbral de sacudida.
+**Implementación actual:** el monitor usa `accelerometerEventStream()`, actualiza las coordenadas y compara cada eje con un umbral de sacudida. Una nueva activación queda registrada como actividad `Sensor` pendiente y aparece en los reportes.
 
 **Consideraciones:** el hardware puede no estar disponible; los eventos son asíncronos; el umbral debe probarse en dispositivos reales; y la suscripción debe cancelarse al salir de la pantalla.
 
@@ -72,7 +72,7 @@
 
 **¿Qué hace?** Libera recursos que pertenecen al `State` cuando el widget deja de existir; después de llamar a `super.dispose()`, ese estado ya no debe actualizar la UI.
 
-**Implementación actual:** se cancela el timer, se solicita cancelar la suscripción del acelerómetro y se dispone el `AudioPlayer`. Los callbacks asíncronos comprueban `mounted` antes de llamar `setState`.
+**Implementación actual:** se cancela el timer, se solicita cancelar la suscripción del acelerómetro y se dispone el `AudioPlayer`. Los callbacks asíncronos comprueban `mounted` antes de llamar `setState`. Los errores de reproducción y persistencia se muestran en pantalla.
 
 ## Offline First
 

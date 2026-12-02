@@ -5,9 +5,14 @@ import 'activity_reports_view.dart';
 import 'monitor_sensores_view.dart';
 
 class CatalogoView extends StatelessWidget {
-  const CatalogoView({super.key, required this.activityRecordRepository});
+  const CatalogoView({
+    super.key,
+    required this.activityRecordRepository,
+    this.requestNotificationPermission,
+  });
 
   final ActivityRecordRepository activityRecordRepository;
+  final Future<bool> Function()? requestNotificationPermission;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +67,10 @@ class CatalogoView extends StatelessWidget {
             icon: const Icon(Icons.sensors),
             onPressed: () {
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const MonitorSensoresView()),
+                MaterialPageRoute(
+                  builder: (_) =>
+                      MonitorSensoresView(repository: activityRecordRepository),
+                ),
               );
             },
           ),
@@ -72,8 +80,11 @@ class CatalogoView extends StatelessWidget {
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) =>
-                      ActivityReportsView(repository: activityRecordRepository),
+                  builder: (_) => ActivityReportsView(
+                    repository: activityRecordRepository,
+                    requestNotificationPermission:
+                        requestNotificationPermission,
+                  ),
                 ),
               );
             },

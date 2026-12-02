@@ -1,23 +1,42 @@
 import 'package:flutter/material.dart';
 
+import 'data/background/background_task_scheduler.dart';
 import 'data/dao/activity_record_dao.dart';
 import 'data/database/app_database.dart';
+import 'data/notifications/local_notification_service.dart';
 import 'data/repositories/activity_record_repository_impl.dart';
 import 'domain/repositories/activity_record_repository.dart';
 import 'presentation/views/catalogo_view.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await BackgroundTaskScheduler.initialize();
+
   final database = AppDatabase();
   final repository = ActivityRecordRepositoryImpl(
     ActivityRecordDao(() => database.database),
   );
-  runApp(MyApp(activityRecordRepository: repository));
+  final notificationService = LocalNotificationService();
+  runApp(
+    MyApp(
+      activityRecordRepository: repository,
+      requestNotificationPermission:
+          LocalNotificationService.isSupportedPlatform
+          ? notificationService.requestPermission
+          : null,
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key, required this.activityRecordRepository});
+  const MyApp({
+    super.key,
+    required this.activityRecordRepository,
+    this.requestNotificationPermission,
+  });
 
   final ActivityRecordRepository activityRecordRepository;
+  final Future<bool> Function()? requestNotificationPermission;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +66,10 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
-      home: CatalogoView(activityRecordRepository: activityRecordRepository),
+      home: CatalogoView(
+        activityRecordRepository: activityRecordRepository,
+        requestNotificationPermission: requestNotificationPermission,
+      ),
     );
   }
 }
