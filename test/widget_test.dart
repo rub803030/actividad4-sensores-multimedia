@@ -26,6 +26,29 @@ void main() {
     expect(find.byTooltip('Monitor de sensores'), findsOneWidget);
   });
 
+  testWidgets('tapping a product opens its details', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MyApp(activityRecordRepository: _FakeActivityRecordRepository()),
+    );
+    await tester.tap(find.text('Auriculares Bluetooth'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('Categoría: Audio'), findsOneWidget);
+    expect(find.text('Precio: \$799.00'), findsOneWidget);
+
+    await tester.tap(find.text('Cerrar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
   testWidgets('catalog remains usable on a narrow screen', (
     WidgetTester tester,
   ) async {

@@ -197,7 +197,44 @@ class _ProductCard extends StatelessWidget {
         return Card(
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () {},
+            onTap: () {
+              showDialog<void>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: Text(producto.nombre),
+                  content: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.asset(
+                            producto.imagen,
+                            width: 180,
+                            height: 160,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(producto.descripcion),
+                        const SizedBox(height: 12),
+                        Text('Categoría: ${producto.categoria}'),
+                        Text(
+                          'Precio: \$${producto.precio.toStringAsFixed(2)}',
+                        ),
+                      ],
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      child: const Text('Cerrar'),
+                    ),
+                  ],
+                ),
+              );
+            },
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Row(

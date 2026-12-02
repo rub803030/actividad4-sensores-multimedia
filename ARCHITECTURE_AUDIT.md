@@ -47,7 +47,7 @@ Status meanings:
 | Workmanager/background work | PARCIAL | Android uses a 12-hour periodic interval; iOS registers a permitted `BGAppRefreshTask` whose cadence is system-controlled. Both check local pending records only; no API sync is attempted. |
 | Reports and statistics | PARCIAL | Material 3 screen shows local totals, synced/pending counts, synchronization progress, and recent history; remote sync and rubric-specific metrics remain pending. |
 | Unit tests | PARCIAL | Thirteen unit tests cover serialization, DAO persistence/counts/SQL-looking input, pending writes, reminder policy, Bearer/JSON, HTTP/network failures, origin restriction, and invalid JSON; no real API/auth tests yet. |
-| Widget tests | COMPLETO (minimum count) | Five passing widget tests cover catalog and report responsiveness, sensor navigation, and registering/displaying a local activity. |
+| Widget tests | COMPLETO (minimum count) | Six passing widget tests cover product details, catalog and report responsiveness, sensor navigation, and registering/displaying a local activity. |
 | Static analysis | COMPLETO | `dart analyze lib test` and standard `flutter analyze` passed with no issues. |
 | Android release build | COMPLETO (unsigned local build) | Release compiles without using the debug key; with no local signing properties, the resulting APK is unsigned. |
 | Android release signing | PARCIAL | Release builds use a private `android/key.properties` keystore when configured; without it, artifacts are unsigned. Incomplete properties fail explicitly (verified with dummy values); no production keystore has been supplied or tested. |
@@ -70,7 +70,7 @@ Status meanings:
 - The product does not currently implement EcoTrack or RutaSegura concepts from the requested practice title.
 - Domain/data now exist only for generic activity persistence; rubric-specific EcoTrack/RutaSegura flows are still absent.
 - Report entry/history and shake events use a deliberately generic activity shape because the official schema is unavailable. Remote sync and login/refresh remain absent.
-- The catalog's `onTap` is empty. Sensor recording and audio playback failures now display an error state.
+- The catalog opens a product-details dialog; no purchase or cart workflow exists. Sensor recording and audio playback failures display an error state.
 - Release signing is not production-ready until a private upload keystore is configured and a signed artifact is verified.
 
 ## Validation results
@@ -79,7 +79,7 @@ Status meanings:
 |---|---|
 | `dart analyze lib test` | Passed: no issues found. |
 | `flutter analyze` | Passed: no issues found. |
-| `flutter test` | Passed after responsive report coverage: 18 tests (13 unit, 5 widget), including pending-reminder policy and 320 px catalog/report viewports. |
+| `flutter test` | Passed after catalog details coverage: 19 tests (13 unit, 6 widget), including pending-reminder policy and 320 px catalog/report viewports. |
 | `flutter build apk --release` | Passed at 50.0 MB without `android/key.properties`; `apksigner` confirmed the artifact is unsigned and does not verify for installation/distribution. |
 | Secret-pattern scan | No matches in the scanned current worktree; full commit history was not certified. |
 
