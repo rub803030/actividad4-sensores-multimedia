@@ -47,9 +47,10 @@ Status meanings:
 | Workmanager/background work | PARCIAL | Android uses a 12-hour periodic interval; iOS registers a permitted `BGAppRefreshTask` whose cadence is system-controlled. Both check local pending records only; no API sync is attempted. |
 | Reports and statistics | PARCIAL | Material 3 screen shows local totals, synced/pending counts, synchronization progress, and recent history; remote sync and rubric-specific metrics remain pending. |
 | Unit tests | PARCIAL | Thirteen unit tests cover serialization, DAO persistence/counts/SQL-looking input, pending writes, reminder policy, Bearer/JSON, HTTP/network failures, origin restriction, and invalid JSON; no real API/auth tests yet. |
-| Widget tests | COMPLETO (minimum count) | Three passing widget tests cover catalog, sensor navigation, and registering/displaying a local activity. |
+| Widget tests | COMPLETO (minimum count) | Four passing widget tests cover catalog rendering/responsiveness, sensor navigation, and registering/displaying a local activity. |
 | Static analysis | COMPLETO | `dart analyze lib test` and standard `flutter analyze` passed with no issues. |
-| Android release build | COMPLETO (build only) | `flutter build apk --release` succeeded and produced a 50.0 MB APK. The configured release signing uses the debug signing config, so this is not a production-ready release. |
+| Android release build | COMPLETO (unsigned local build) | Release compiles without using the debug key; with no local signing properties, the resulting APK is unsigned. |
+| Android release signing | PARCIAL | Release builds use a private `android/key.properties` keystore when configured; without it, artifacts are unsigned. No production keystore has been supplied or tested. |
 | Secret scan | PARCIAL | A targeted scan of the current worktree found no matches for common API-key/token/private-key patterns. This is not a full historical Git scan or a guarantee of no secrets. |
 | Official practice compliance | PARCIAL / UNVERIFIED | The official rubric was not present in the repository; the project README still says "A new Flutter project." |
 
@@ -70,7 +71,7 @@ Status meanings:
 - Domain/data now exist only for generic activity persistence; rubric-specific EcoTrack/RutaSegura flows are still absent.
 - Report entry/history and shake events use a deliberately generic activity shape because the official schema is unavailable. Remote sync and login/refresh remain absent.
 - The catalog's `onTap` is empty. Sensor recording and audio playback failures now display an error state.
-- Release signing is configured to use the debug key; do not distribute the generated APK as a signed production release.
+- Release signing is not production-ready until a private upload keystore is configured and a signed artifact is verified.
 
 ## Validation results
 
@@ -79,7 +80,7 @@ Status meanings:
 | `dart analyze lib test` | Passed: no issues found. |
 | `flutter analyze` | Passed: no issues found. |
 | `flutter test` | Passed after responsive UI changes: 17 tests (13 unit, 4 widget), including pending-reminder policy and a 320 px catalog viewport. |
-| `flutter build apk --release` | Passed after P2 changes: APK built at 50.0 MB. APK signing is still debug-configured. |
+| `flutter build apk --release` | Passed at 50.0 MB without `android/key.properties`; `apksigner` confirmed the artifact is unsigned and does not verify for installation/distribution. |
 | Secret-pattern scan | No matches in the scanned current worktree; full commit history was not certified. |
 
 ## Prioritized closure plan
@@ -106,7 +107,7 @@ Status meanings:
 2. Add explicit loading, empty, and recoverable error states; implement the screens/forms required by the official rubric.
 3. Integrate sensor shake events into the local activity history and surface audio/persistence errors; added for the generic record model.
 4. Add pending-activity notifications and a Workmanager check; Android/iOS registration and permission request are implemented, but device delivery and OS scheduling remain unverified.
-5. Replace debug release signing with managed production signing configuration and document reproducible release steps.
+5. Configure a private upload keystore locally and verify a signed release; environment-specific steps are in `RELEASE.md`.
 
 ## Residual risks
 
@@ -114,6 +115,6 @@ Status meanings:
 - The current app is a sensor/multimedia catalog demo rather than a visible EcoTrack/RutaSegura implementation.
 - Persistence and a generic local report flow are wired together, but still need the official record schema.
 - Real API sync/login/refresh remain open; background reminders are local-only and system-scheduled, not API synchronization.
-- Release APK builds but is signed with debug configuration.
+- No production keystore is available; unsigned builds are intentional until private signing properties are configured.
 - Android release builds pass with a Flutter warning that `workmanager_android` still applies the Kotlin Gradle Plugin; future Flutter versions may require a plugin update.
 - Secret scan covered current checked-out files using targeted patterns, not every historical commit or external secret-scanning service.
